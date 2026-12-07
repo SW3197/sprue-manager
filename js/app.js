@@ -34,6 +34,7 @@ import {
 import { renderWishlist } from "./views/wishlistView.js";
 import { renderTransactions } from "./views/transactionsView.js";
 import { openPurchaseDrawer } from "./views/purchaseDrawer.js";
+import { openExitDrawer } from "./views/exitDrawer.js";
 
 let isLoggedIn = false;
 let isPasswordRecovery = false;
@@ -98,7 +99,7 @@ const sidebarOverlay = document.getElementById("sidebar-overlay");
 
 const addWishlistBtn = document.getElementById("add-wishlist-btn");
 const addTransactionBtn = document.getElementById("add-transaction-btn");
-
+const addExitBtn = document.getElementById("add-exit-btn");
 // =======================================
 //ÉLÉMENTS DU DOM - Filtres
 // =======================================
@@ -388,6 +389,10 @@ addWishlistBtn.addEventListener("click", () => {
 
 addTransactionBtn.addEventListener("click", () => {
   openPurchaseDrawer();
+});
+
+addExitBtn.addEventListener("click", () => {
+  openExitDrawer();
 });
 
 mobileMenuBtn.addEventListener("click", () => {

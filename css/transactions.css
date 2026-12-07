@@ -28,18 +28,6 @@
   box-sizing: border-box;
 }
 
-.transaction-card::details-content {
-  height: 0;
-  overflow: hidden;
-  transition:
-    height 400ms ease-in-out,
-    content-visibility 400ms allow-discrete;
-}
-
-.transaction-card[open]::details-content {
-  height: auto;
-}
-
 /* En-tête */
 
 .transaction-summary {
