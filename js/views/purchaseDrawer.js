@@ -6,10 +6,14 @@ import { gameLabels, wishTypeLabels } from "../utils/games.js";
 import { createUnitsFromPurchase } from "../modules/units.js";
 import { renderTransactions } from "./transactionsView.js";
 
-export function openPurchaseDrawer(wishes = []) {
+export function openPurchaseDrawer(wishes = [], existingTransaction = null) {
+  const isEditingTransaction = existingTransaction !== null;
+
   const selectedWishes = Array.isArray(wishes)
-        ? wishes
-        : wishes ? [wishes] : [];
+    ? wishes
+    : wishes
+      ? [wishes]
+      : [];
 
   const today = new Date().toLocaleDateString("en-CA");
 
@@ -17,10 +21,15 @@ export function openPurchaseDrawer(wishes = []) {
 APPEL DE OPEN DRAWER
   =======================================*/
 
-  openDrawer(`
-    <h2>Enregistrer un achat</h2>
+  openDrawer(
+    `
+    <h2>${isEditingTransaction ? "Ajouter des articles" : "Enregistrer un achat"}</h2>
 
     <form id="purchase-form">
+
+    ${
+      !isEditingTransaction
+        ? `
       <label for="purchase-date">Date d'achat</label>
       <input
         type="date"
@@ -38,6 +47,9 @@ APPEL DE OPEN DRAWER
         >
         Date d'achat inconnue
       </label>
+      `
+        : ""
+    }
 
       <div id="purchase-items-container">
         <h3>Articles achetés</h3>
@@ -85,11 +97,13 @@ APPEL DE OPEN DRAWER
       </div>
 
       <button type="submit" id="validate-purchase-btn">
-        Valider l'achat
+        ${isEditingTransaction ? "Ajouter à la transaction" : "Valider l'achat"}
       </button>
 
     </form>
-  `, "drawer-wide");
+  `,
+    "drawer-wide",
+  );
 
   let purchaseItemIndex = 0;
 
@@ -99,18 +113,16 @@ FONCTION ADD PURCHASE ITEM
 
   function addPurchaseItem(wish = null) {
     wish = wish ?? {
-        id: null,
-        type: "unit",
-        name: "",
-        quantity: 1,
-        estimatedPrice: null,
-        game: null,
-        faction: null
+      id: null,
+      type: "unit",
+      name: "",
+      quantity: 1,
+      estimatedPrice: null,
+      game: null,
+      faction: null,
     };
     const itemIndex = purchaseItemIndex++;
-    const itemsContainer = document.getElementById(
-        "purchase-items-container"
-    );
+    const itemsContainer = document.getElementById("purchase-items-container");
 
     const article = document.createElement("div");
     article.classList.add("purchase-item");
@@ -250,7 +262,7 @@ FONCTION ADD PURCHASE ITEM
       createFieldGroup(typeLabel, type),
       createFieldGroup(quantityLabel, quantity),
       createFieldGroup(priceLabel, price),
-      giftLabel
+      giftLabel,
     );
 
     let previousPrice = price.value;
@@ -277,45 +289,42 @@ FONCTION ADD PURCHASE ITEM
       specificFields.replaceChildren();
 
       if (type.value === "unit" || type.value === "box") {
-        specificFields.append(
-        createFieldGroup(gameLabel, game)
-        );
+        specificFields.append(createFieldGroup(gameLabel, game));
       }
 
       if (type.value === "unit") {
-        specificFields.append(
-        createFieldGroup(factionLabel, faction)
-        );
+        specificFields.append(createFieldGroup(factionLabel, faction));
       }
 
       /*-- Bloc si le type est "box" --*/
 
       if (type.value === "box") {
-      const composition = document.createElement("div");
-      composition.classList.add("purchase-box-composition");
+        const composition = document.createElement("div");
+        composition.classList.add("purchase-box-composition");
 
-      const title = document.createElement("h4");
-      title.textContent = "Composition du coffret";
+        const title = document.createElement("h4");
+        title.textContent = "Composition du coffret";
 
-      const description = document.createElement("p");
-      description.textContent = "Renseigne les unités contenues dans ce coffret.";
+        const description = document.createElement("p");
+        description.textContent =
+          "Renseigne les unités contenues dans ce coffret.";
 
-      const unitsContainer = document.createElement("div");
-      unitsContainer.id = "purchase-box-units";
+        const unitsContainer = document.createElement("div");
+        unitsContainer.id = "purchase-box-units";
 
-      let unitIndex = 0;
+        let unitIndex = 0;
 
-/*=======================================
+        /*=======================================
 FONCTION ADD UNIT ROW
 =======================================*/
 
-      function addUnitRow() {
-        const index = unitIndex++;
+        function addUnitRow() {
+          const index = unitIndex++;
 
-        const unitRow = document.createElement("div");
-        unitRow.classList.add("purchase-unit-row");
+          const unitRow = document.createElement("div");
+          unitRow.classList.add("purchase-unit-row");
 
-        unitRow.innerHTML = `
+          unitRow.innerHTML = `
           <label for="purchase-unit-name-${index}">
             Nom de l'unité
           </label>
@@ -350,58 +359,58 @@ FONCTION ADD UNIT ROW
           >
         `;
 
-        if (index > 0) {
-          const removeButton = document.createElement("button");
-          removeButton.type = "button";
-          removeButton.textContent = "Retirer cette unité";
+          if (index > 0) {
+            const removeButton = document.createElement("button");
+            removeButton.type = "button";
+            removeButton.textContent = "Retirer cette unité";
 
-          removeButton.addEventListener("click", () => {
-            unitRow.remove();
-          });
+            removeButton.addEventListener("click", () => {
+              unitRow.remove();
+            });
 
-          unitRow.appendChild(removeButton);
+            unitRow.appendChild(removeButton);
+          }
+
+          unitsContainer.appendChild(unitRow);
         }
 
-        unitsContainer.appendChild(unitRow);
+        addUnitRow();
+
+        const addUnitButton = document.createElement("button");
+        addUnitButton.type = "button";
+        addUnitButton.textContent = "+ Ajouter une unité";
+
+        addUnitButton.addEventListener("click", addUnitRow);
+
+        composition.append(title, description, unitsContainer, addUnitButton);
+        specificFields.appendChild(composition);
       }
 
-      addUnitRow();
+      /*-- Bloc pour le nombre de figurines si le type est "unit" --*/
 
-      const addUnitButton = document.createElement("button");
-      addUnitButton.type = "button";
-      addUnitButton.textContent = "+ Ajouter une unité";
+      if (type.value === "unit") {
+        const miniatureCountLabel = document.createElement("label");
+        miniatureCountLabel.htmlFor = "purchase-single-miniature-count";
+        miniatureCountLabel.textContent = "Nombre de figurines dans l'unité";
 
-      addUnitButton.addEventListener("click", addUnitRow);
+        const miniatureCount = document.createElement("input");
+        miniatureCount.type = "number";
+        miniatureCount.id = "purchase-single-miniature-count";
+        miniatureCount.name = "miniatureCount";
+        miniatureCount.min = "1";
+        miniatureCount.step = "1";
+        miniatureCount.value = "1";
+        miniatureCount.required = true;
 
-      composition.append(title, description, unitsContainer, addUnitButton);
-      specificFields.appendChild(composition);
-    }
+        const miniatureCountGroup = createFieldGroup(
+          miniatureCountLabel,
+          miniatureCount,
+        );
 
-    /*-- Bloc pour le nombre de figurines si le type est "unit" --*/
+        miniatureCountGroup.classList.add("purchase-miniature-count-group");
 
-    if (type.value === "unit") {
-      const miniatureCountLabel = document.createElement("label");
-      miniatureCountLabel.htmlFor = "purchase-single-miniature-count";
-      miniatureCountLabel.textContent = "Nombre de figurines dans l'unité";
-
-      const miniatureCount = document.createElement("input");
-      miniatureCount.type = "number";
-      miniatureCount.id = "purchase-single-miniature-count";
-      miniatureCount.name = "miniatureCount";
-      miniatureCount.min = "1";
-      miniatureCount.step = "1";
-      miniatureCount.value = "1";
-      miniatureCount.required = true;
-
-      const miniatureCountGroup = createFieldGroup(
-        miniatureCountLabel,
-        miniatureCount
-      );
-
-      miniatureCountGroup.classList.add("purchase-miniature-count-group");
-
-      specificFields.append(miniatureCountGroup);
-    }
+        specificFields.append(miniatureCountGroup);
+      }
     }
 
     type.addEventListener("change", updateSpecificFields);
@@ -416,9 +425,11 @@ FONCTION ADD UNIT ROW
     addPurchaseItem(wish);
   });
 
-  const addPurchaseItemBtn = document.getElementById(
-    "add-purchase-item-btn"
-  );
+  if (isEditingTransaction) {
+    addPurchaseItem();
+  }
+
+  const addPurchaseItemBtn = document.getElementById("add-purchase-item-btn");
 
   addPurchaseItemBtn.addEventListener("click", () => {
     addPurchaseItem();
@@ -430,30 +441,34 @@ FONCTION ADD UNIT ROW
   const purchaseDate = document.getElementById("purchase-date");
   const dateUnknownCheckbox = document.getElementById("purchase-date-unknown");
 
-  dateUnknownCheckbox.addEventListener("change", () => {
-    if (dateUnknownCheckbox.checked) {
+  if (!isEditingTransaction) {
+    dateUnknownCheckbox.addEventListener("change", () => {
+      if (dateUnknownCheckbox.checked) {
         purchaseDate.value = "";
         purchaseDate.disabled = true;
         purchaseDate.required = false;
-    } else {
+      } else {
         purchaseDate.disabled = false;
         purchaseDate.required = true;
         purchaseDate.value = today;
-    }
-  });
+      }
+    });
+  }
 
   purchaseForm.addEventListener("submit", (event) => {
     event.preventDefault();
 
-    const purchaseDateValue = dateUnknownCheckbox.checked
-      ? null
-      : purchaseDate.value;
+    const purchaseDateValue = isEditingTransaction
+      ? existingTransaction.date
+      : dateUnknownCheckbox.checked
+        ? null
+        : purchaseDate.value;
 
     const articles = purchaseForm.querySelectorAll(".purchase-item");
 
     if (articles.length === 0) {
-        alert("Ajoute au moins un article avant de valider l'achat.");
-        return;
+      alert("Ajoute au moins un article avant de valider l'achat.");
+      return;
     }
 
     const purchaseItems = Array.from(articles).map((article) => {
@@ -463,26 +478,67 @@ FONCTION ADD UNIT ROW
         type: article.querySelector('[name="type"]').value,
         name: article.querySelector('[name="name"]').value.trim(),
         game: article.querySelector('[name="game"]')?.value || null,
-        faction: article.querySelector('[name="faction"]')?.value.trim() || null,
-        miniatureCount: article.querySelector('[name="type"]').value === "unit"
-          ? article.querySelector(
-            '.purchase-miniature-count-group [name="miniatureCount"]'
-          )?.valueAsNumber ?? null
-          : null,
+        faction:
+          article.querySelector('[name="faction"]')?.value.trim() || null,
+        miniatureCount:
+          article.querySelector('[name="type"]').value === "unit"
+            ? (article.querySelector(
+                '.purchase-miniature-count-group [name="miniatureCount"]',
+              )?.valueAsNumber ?? null)
+            : null,
         composition: Array.from(
-          article.querySelectorAll(".purchase-unit-row")
+          article.querySelectorAll(".purchase-unit-row"),
         ).map((unitRow) => ({
           name: unitRow.querySelector('[name="unitName"]').value.trim(),
-          faction: unitRow.querySelector('[name="unitFaction"]').value.trim() || null,
-          miniatureCount: unitRow.querySelector('[name="miniatureCount"]').valueAsNumber
+          faction:
+            unitRow.querySelector('[name="unitFaction"]').value.trim() || null,
+          miniatureCount: unitRow.querySelector('[name="miniatureCount"]')
+            .valueAsNumber,
         })),
         quantity: Number(article.querySelector('[name="quantity"]').value),
         unitPrice: Number(article.querySelector('[name="unitPrice"]').value),
-        isGift: article.querySelector('[name="isGift"]').checked
+        isGift: article.querySelector('[name="isGift"]').checked,
       };
     });
 
     const summary = updatePurchaseSummary();
+
+    if (isEditingTransaction) {
+      // Créer uniquement les unités correspondant aux nouveaux articles
+      const newUnits = createUnitsFromPurchase(
+        {
+          id: existingTransaction.id,
+          items: purchaseItems,
+        },
+        state.units,
+      );
+
+      // Ajouter les articles à la transaction existante
+      existingTransaction.items.push(...purchaseItems);
+
+      // Ajouter les nouvelles unités à la Collection
+      state.units.push(...newUnits);
+
+      // Recalculer le sous-total de la transaction complète
+      existingTransaction.subtotal = existingTransaction.items.reduce(
+        (total, item) => {
+          if (item.isGift) return total;
+
+          return total + item.unitPrice * item.quantity;
+        },
+        0,
+      );
+
+      // Conserver les frais annexes existants
+      existingTransaction.total =
+        existingTransaction.subtotal + existingTransaction.additionalCosts;
+
+      saveState();
+      renderTransactions();
+      closeDrawer();
+
+      return;
+    }
 
     const purchase = {
       id: crypto.randomUUID(),
@@ -492,7 +548,7 @@ FONCTION ADD UNIT ROW
       items: purchaseItems,
       subtotal: summary.subtotal,
       additionalCosts: summary.additionalCosts,
-      total: summary.total
+      total: summary.total,
     };
 
     const newUnits = createUnitsFromPurchase(purchase, state.units);
@@ -507,19 +563,19 @@ FONCTION ADD UNIT ROW
       }
 
       const wishIndex = state.wishlist.findIndex(
-          (wish) => wish.id === item.wishId
+        (wish) => wish.id === item.wishId,
       );
 
       if (wishIndex === -1) {
-          return;
+        return;
       }
 
       const wish = state.wishlist[wishIndex];
 
       if (item.quantity >= wish.quantity) {
-          state.wishlist.splice(wishIndex, 1);
+        state.wishlist.splice(wishIndex, 1);
       } else {
-          wish.quantity -= item.quantity;
+        wish.quantity -= item.quantity;
       }
     });
 
@@ -527,69 +583,66 @@ FONCTION ADD UNIT ROW
 
     renderWishlist(true);
     renderTransactions();
-    
+
     closeDrawer();
   });
 
-/*=======================================
+  /*=======================================
 FONCTION UPDATE PURCHASE SUMMARY
 =======================================*/
 
   function updatePurchaseSummary() {
     const articles = document.querySelectorAll(
-      "#purchase-items-container .purchase-item"
+      "#purchase-items-container .purchase-item",
     );
 
     let subtotal = 0;
 
     articles.forEach((article) => {
       const quantity = Number(
-        article.querySelector('[name="quantity"]')?.value ?? 0
+        article.querySelector('[name="quantity"]')?.value ?? 0,
       );
 
-      const isGift = article.querySelector(
-        '[name="isGift"]'
-      )?.checked ?? false;
+      const isGift = article.querySelector('[name="isGift"]')?.checked ?? false;
 
       const unitPrice = isGift
         ? 0
-        : Number(
-            article.querySelector('[name="unitPrice"]')?.value ?? 0
-          );
+        : Number(article.querySelector('[name="unitPrice"]')?.value ?? 0);
 
       subtotal += quantity * unitPrice;
     });
 
-    const additionalCosts = Number(
-        document.getElementById("purchase-additional-costs").value
-    );
+    const additionalCosts = isEditingTransaction
+      ? 0
+      : Number(document.getElementById("purchase-additional-costs").value);
 
     const total = subtotal + additionalCosts;
 
     const formatPrice = (amount) =>
-        amount.toLocaleString("fr-FR", {
-            style: "currency",
-            currency: "EUR"
-        });
+      amount.toLocaleString("fr-FR", {
+        style: "currency",
+        currency: "EUR",
+      });
 
-    document.getElementById("purchase-subtotal").textContent =
+    if (!isEditingTransaction) {
+      document.getElementById("purchase-subtotal").textContent =
         formatPrice(subtotal);
 
-    document.getElementById("purchase-fees-total").textContent =
+      document.getElementById("purchase-fees-total").textContent =
         formatPrice(additionalCosts);
 
-    document.getElementById("purchase-grand-total").textContent =
+      document.getElementById("purchase-grand-total").textContent =
         formatPrice(total);
+    }
 
     return {
       subtotal,
       additionalCosts,
-      total
+      total,
     };
   }
 
   purchaseForm.addEventListener("input", updatePurchaseSummary);
 
   updatePurchaseSummary();
-
 }

@@ -1,28 +1,24 @@
 import { state } from "../state.js";
 import { saveState } from "../storage.js";
+import { openPurchaseDrawer } from "./purchaseDrawer.js";
 
 function finalizePurchaseRemoval(transaction) {
-    if (transaction.items.length === 0) {
-        state.transactions = state.transactions.filter(
-            (existingTransaction) =>
-                existingTransaction.id !== transaction.id
-        );
-    } else {
-        transaction.subtotal = transaction.items.reduce(
-            (total, item) => {
-                if (item.isGift) return total;
+  if (transaction.items.length === 0) {
+    state.transactions = state.transactions.filter(
+      (existingTransaction) => existingTransaction.id !== transaction.id,
+    );
+  } else {
+    transaction.subtotal = transaction.items.reduce((total, item) => {
+      if (item.isGift) return total;
 
-                return total + item.unitPrice * item.quantity;
-            },
-            0
-        );
+      return total + item.unitPrice * item.quantity;
+    }, 0);
 
-        transaction.total =
-            transaction.subtotal + transaction.additionalCosts;
-    }
+    transaction.total = transaction.subtotal + transaction.additionalCosts;
+  }
 
-    saveState();
-    renderTransactions();
+  saveState();
+  renderTransactions();
 }
 
 export function renderTransactions() {
@@ -40,24 +36,24 @@ export function renderTransactions() {
 
   // Trier les transactions de la plus récente à la plus ancienne
   const sortedTransactions = [...state.transactions].sort((a, b) => {
-        // Les transactions sans date sont placées à la fin
-        if (!a.date && !b.date) {
-            return b.createdAt.localeCompare(a.createdAt);
-        }
+    // Les transactions sans date sont placées à la fin
+    if (!a.date && !b.date) {
+      return b.createdAt.localeCompare(a.createdAt);
+    }
 
-        if (!a.date) return 1;
-        if (!b.date) return -1;
+    if (!a.date) return 1;
+    if (!b.date) return -1;
 
-        // Trier les dates connues de la plus récente à la plus ancienne
-        const dateComparison = b.date.localeCompare(a.date);
+    // Trier les dates connues de la plus récente à la plus ancienne
+    const dateComparison = b.date.localeCompare(a.date);
 
-        if (dateComparison !== 0) {
-            return dateComparison;
-        }
+    if (dateComparison !== 0) {
+      return dateComparison;
+    }
 
-        // Départager les transactions ayant la même date
-        return b.createdAt.localeCompare(a.createdAt);
-    });
+    // Départager les transactions ayant la même date
+    return b.createdAt.localeCompare(a.createdAt);
+  });
 
   sortedTransactions.forEach((transaction) => {
     // Carte dépliable
@@ -84,7 +80,7 @@ export function renderTransactions() {
 
     amount.textContent = transaction.total.toLocaleString("fr-FR", {
       style: "currency",
-      currency: "EUR"
+      currency: "EUR",
     });
 
     summary.append(type, date, amount);
@@ -95,13 +91,13 @@ export function renderTransactions() {
     const priceEditors = new Map();
 
     function createRemoveButton(onRemove) {
-        const button = document.createElement("button");
-        button.type = "button";
-        button.classList.add("transaction-remove-btn");
-        button.title = "Retirer cet article";
-        button.setAttribute("aria-label", "Retirer cet article");
+      const button = document.createElement("button");
+      button.type = "button";
+      button.classList.add("transaction-remove-btn");
+      button.title = "Retirer cet article";
+      button.setAttribute("aria-label", "Retirer cet article");
 
-        button.innerHTML = `
+      button.innerHTML = `
             <svg xmlns="http://www.w3.org/2000/svg"
                 width="18" height="18" viewBox="0 0 24 24"
                 fill="none" stroke="currentColor" stroke-width="2"
@@ -112,150 +108,151 @@ export function renderTransactions() {
             </svg>
         `;
 
-        if (onRemove) {
-            button.addEventListener("click", onRemove);
-        }
+      if (onRemove) {
+        button.addEventListener("click", onRemove);
+      }
 
-        return button;
+      return button;
     }
 
     function createPriceEditor(item) {
-        const editor = document.createElement("div");
-        editor.classList.add("transaction-price-editor");
+      const editor = document.createElement("div");
+      editor.classList.add("transaction-price-editor");
 
-        // Champ de prix unitaire
-        const priceInput = document.createElement("input");
-        priceInput.type = "number";
-        priceInput.min = "0";
-        priceInput.step = "0.01";
-        priceInput.value = item.unitPrice;
-        priceInput.classList.add("transaction-price-input");
-        priceInput.setAttribute("aria-label", "Prix unitaire");
+      // Champ de prix unitaire
+      const priceInput = document.createElement("input");
+      priceInput.type = "number";
+      priceInput.min = "0";
+      priceInput.step = "0.01";
+      priceInput.value = item.unitPrice;
+      priceInput.classList.add("transaction-price-input");
+      priceInput.setAttribute("aria-label", "Prix unitaire");
 
-        // Checkbox Cadeau
-        const giftLabel = document.createElement("label");
-        giftLabel.classList.add("transaction-gift-label");
+      // Checkbox Cadeau
+      const giftLabel = document.createElement("label");
+      giftLabel.classList.add("transaction-gift-label");
 
-        const giftCheckbox = document.createElement("input");
-        giftCheckbox.type = "checkbox";
-        giftCheckbox.checked = item.isGift === true;
+      const giftCheckbox = document.createElement("input");
+      giftCheckbox.type = "checkbox";
+      giftCheckbox.checked = item.isGift === true;
 
-        giftLabel.append(giftCheckbox, " Cadeau");
+      giftLabel.append(giftCheckbox, " Cadeau");
 
-        // Désactiver le prix lorsqu'il s'agit d'un cadeau
+      // Désactiver le prix lorsqu'il s'agit d'un cadeau
+      priceInput.disabled = giftCheckbox.checked;
+
+      giftCheckbox.addEventListener("change", () => {
         priceInput.disabled = giftCheckbox.checked;
+      });
 
-        giftCheckbox.addEventListener("change", () => {
-            priceInput.disabled = giftCheckbox.checked;
-        });
+      editor.append(priceInput, giftLabel);
 
-        editor.append(priceInput, giftLabel);
+      // Conserver les références aux champs pour l'enregistrement
+      editor.priceInput = priceInput;
+      editor.giftCheckbox = giftCheckbox;
 
-        // Conserver les références aux champs pour l'enregistrement
-        editor.priceInput = priceInput;
-        editor.giftCheckbox = giftCheckbox;
-
-        return editor;
+      return editor;
     }
 
     // Afficher les unités achetées individuellement
     transaction.items
-    .filter((item) => item.type === "unit")
-    .forEach((item) => {
+      .filter((item) => item.type === "unit")
+      .forEach((item) => {
         const purchasedUnits = state.units.filter(
-        (unit) =>
+          (unit) =>
             unit.purchaseId === transaction.id &&
-            unit.purchaseItemId === item.id
+            unit.purchaseItemId === item.id,
         );
 
         purchasedUnits.forEach((unit) => {
-            const unitRow = document.createElement("div");
-            unitRow.classList.add("transaction-unit");
+          const unitRow = document.createElement("div");
+          unitRow.classList.add("transaction-unit");
 
-            const unitInfo = document.createElement("div");
-            unitInfo.classList.add("transaction-unit-info");
+          const unitInfo = document.createElement("div");
+          unitInfo.classList.add("transaction-unit-info");
 
-            const unitName = document.createElement("strong");
-            unitName.textContent = [unit.name, unit.nameSuffix]
-                .filter(Boolean)
-                .join(" ");
+          const unitName = document.createElement("strong");
+          unitName.textContent = [unit.name, unit.nameSuffix]
+            .filter(Boolean)
+            .join(" ");
 
-            const miniatureCount = document.createElement("span");
-            miniatureCount.textContent =
-                `${unit.miniatureCount} figurine${unit.miniatureCount > 1 ? "s" : ""}`;
+          const miniatureCount = document.createElement("span");
+          miniatureCount.textContent = `${unit.miniatureCount} figurine${unit.miniatureCount > 1 ? "s" : ""}`;
 
-            unitInfo.append(unitName, miniatureCount);
+          unitInfo.append(unitName, miniatureCount);
 
-            const unitPrice = document.createElement("span");
-            unitPrice.classList.add("transaction-unit-price");
+          const unitPrice = document.createElement("span");
+          unitPrice.classList.add("transaction-unit-price");
 
-            unitPrice.textContent = item.isGift
+          unitPrice.textContent = item.isGift
             ? "Cadeau"
             : item.unitPrice.toLocaleString("fr-FR", {
                 style: "currency",
                 currency: "EUR",
-            });
+              });
 
-            const unitActions = document.createElement("div");
-            unitActions.classList.add("transaction-item-actions");
+          const unitActions = document.createElement("div");
+          unitActions.classList.add("transaction-item-actions");
 
-            const isFirstUnit = !priceEditors.has(item.id);
+          const isFirstUnit = !priceEditors.has(item.id);
 
-            if (isFirstUnit) {
-                const priceEditor = createPriceEditor(item);
-                priceEditors.set(item.id, priceEditor);
+          if (isFirstUnit) {
+            const priceEditor = createPriceEditor(item);
+            priceEditors.set(item.id, priceEditor);
 
-                unitActions.append(unitPrice, priceEditor);
-            } else {
-                unitActions.append(unitPrice);
-            }
+            unitActions.append(unitPrice, priceEditor);
+          } else {
+            unitActions.append(unitPrice);
+          }
 
-            unitActions.appendChild(
-                createRemoveButton(() => {
-                    const confirmed = confirm(
-                        `Supprimer définitivement "${unit.name}" de cet achat et de la Collection ?`
-                    );
+          unitActions.appendChild(
+            createRemoveButton(() => {
+              const confirmed = confirm(
+                `Supprimer définitivement "${unit.name}" de cet achat et de la Collection ?`,
+              );
 
-                    if (!confirmed) return;
+              if (!confirmed) return;
 
-                    // Supprimer uniquement l'unité sélectionnée
-                    state.units = state.units.filter(
-                        (existingUnit) => existingUnit.id !== unit.id
-                    );
+              // Supprimer uniquement l'unité sélectionnée
+              state.units = state.units.filter(
+                (existingUnit) => existingUnit.id !== unit.id,
+              );
 
-                    // Diminuer la quantité de l'article acheté
-                    item.quantity -= 1;
+              // Diminuer la quantité de l'article acheté
+              item.quantity -= 1;
 
-                    // Supprimer l'article si aucun exemplaire ne reste
-                    if (item.quantity === 0) {
-                        transaction.items = transaction.items.filter(
-                            (existingItem) => existingItem.id !== item.id
-                        );
-                    }
+              // Supprimer l'article si aucun exemplaire ne reste
+              if (item.quantity === 0) {
+                transaction.items = transaction.items.filter(
+                  (existingItem) => existingItem.id !== item.id,
+                );
+              }
 
-                    // Recalculer les montants
-                    transaction.subtotal = transaction.items.reduce(
-                        (total, purchasedItem) => {
-                            if (purchasedItem.isGift) return total;
+              // Recalculer les montants
+              transaction.subtotal = transaction.items.reduce(
+                (total, purchasedItem) => {
+                  if (purchasedItem.isGift) return total;
 
-                            return total + purchasedItem.unitPrice * purchasedItem.quantity;
-                        },
-                        0
-                    );
+                  return (
+                    total + purchasedItem.unitPrice * purchasedItem.quantity
+                  );
+                },
+                0,
+              );
 
-                    finalizePurchaseRemoval(transaction);
-                })
-            );
+              finalizePurchaseRemoval(transaction);
+            }),
+          );
 
-            unitRow.append(unitInfo, unitActions);
-            content.appendChild(unitRow);
+          unitRow.append(unitInfo, unitActions);
+          content.appendChild(unitRow);
         });
-    });
+      });
 
     // Afficher les coffrets achetés
     transaction.items
-    .filter((item) => item.type === "box")
-    .forEach((item) => {
+      .filter((item) => item.type === "box")
+      .forEach((item) => {
         // Conteneur du coffret
         const boxRow = document.createElement("div");
         boxRow.classList.add("transaction-box");
@@ -271,17 +268,17 @@ export function renderTransactions() {
         boxQuantity.classList.add("transaction-box-quantity");
 
         if (item.quantity > 1) {
-            boxQuantity.textContent = `× ${item.quantity}`;
+          boxQuantity.textContent = `× ${item.quantity}`;
         }
 
         const boxPrice = document.createElement("span");
         boxPrice.classList.add("transaction-unit-price");
 
         boxPrice.textContent = item.isGift
-        ? "Cadeau"
-        : (item.unitPrice * item.quantity).toLocaleString("fr-FR", {
-            style: "currency",
-            currency: "EUR",
+          ? "Cadeau"
+          : (item.unitPrice * item.quantity).toLocaleString("fr-FR", {
+              style: "currency",
+              currency: "EUR",
             });
 
         const boxTitle = document.createElement("div");
@@ -296,84 +293,83 @@ export function renderTransactions() {
         priceEditors.set(item.id, priceEditor);
 
         boxActions.append(
-            boxPrice,
-            priceEditor,
-            createRemoveButton(() => {
-                const confirmed = confirm(
-                    `Supprimer définitivement le coffret "${item.name}" de cet achat et toutes les unités associées de la Collection ?`
-                );
+          boxPrice,
+          priceEditor,
+          createRemoveButton(() => {
+            const confirmed = confirm(
+              `Supprimer définitivement le coffret "${item.name}" de cet achat et toutes les unités associées de la Collection ?`,
+            );
 
-                if (!confirmed) return;
+            if (!confirmed) return;
 
-                // Supprimer les unités provenant de cet article
-                state.units = state.units.filter(
-                    (unit) => !(
-                        unit.purchaseId === transaction.id &&
-                        unit.purchaseItemId === item.id
-                    )
-                );
+            // Supprimer les unités provenant de cet article
+            state.units = state.units.filter(
+              (unit) =>
+                !(
+                  unit.purchaseId === transaction.id &&
+                  unit.purchaseItemId === item.id
+                ),
+            );
 
-                // Retirer le coffret de la transaction
-                transaction.items = transaction.items.filter(
-                    (existingItem) => existingItem.id !== item.id
-                );
+            // Retirer le coffret de la transaction
+            transaction.items = transaction.items.filter(
+              (existingItem) => existingItem.id !== item.id,
+            );
 
-                // Recalculer le sous-total
-                transaction.subtotal = transaction.items.reduce(
-                    (total, purchasedItem) => {
-                        if (purchasedItem.isGift) return total;
+            // Recalculer le sous-total
+            transaction.subtotal = transaction.items.reduce(
+              (total, purchasedItem) => {
+                if (purchasedItem.isGift) return total;
 
-                        return total +
-                            purchasedItem.unitPrice * purchasedItem.quantity;
-                    },
-                    0
-                );
+                return total + purchasedItem.unitPrice * purchasedItem.quantity;
+              },
+              0,
+            );
 
-                finalizePurchaseRemoval(transaction);
-            })
+            finalizePurchaseRemoval(transaction);
+          }),
         );
 
         boxHeader.append(boxTitle, boxActions);
 
         // Retrouver les unités issues du coffret
         const purchasedUnits = state.units.filter(
-        (unit) =>
+          (unit) =>
             unit.purchaseId === transaction.id &&
-            unit.purchaseItemId === item.id
+            unit.purchaseItemId === item.id,
         );
 
         const boxUnits = document.createElement("div");
         boxUnits.classList.add("transaction-box-units");
 
         purchasedUnits.forEach((unit) => {
-        const unitRow = document.createElement("div");
-        unitRow.classList.add("transaction-unit");
+          const unitRow = document.createElement("div");
+          unitRow.classList.add("transaction-unit");
 
-        const unitInfo = document.createElement("div");
-        unitInfo.classList.add("transaction-unit-info");
+          const unitInfo = document.createElement("div");
+          unitInfo.classList.add("transaction-unit-info");
 
-        const unitName = document.createElement("strong");
-        unitName.textContent = [unit.name, unit.nameSuffix]
+          const unitName = document.createElement("strong");
+          unitName.textContent = [unit.name, unit.nameSuffix]
             .filter(Boolean)
             .join(" ");
 
-        const miniatureCount = document.createElement("span");
-        miniatureCount.textContent =
-            `${unit.miniatureCount} figurine${unit.miniatureCount > 1 ? "s" : ""}`;
+          const miniatureCount = document.createElement("span");
+          miniatureCount.textContent = `${unit.miniatureCount} figurine${unit.miniatureCount > 1 ? "s" : ""}`;
 
-        unitInfo.append(unitName, miniatureCount);
-        unitRow.appendChild(unitInfo);
-        boxUnits.appendChild(unitRow);
+          unitInfo.append(unitName, miniatureCount);
+          unitRow.appendChild(unitInfo);
+          boxUnits.appendChild(unitRow);
         });
 
         boxRow.append(boxHeader, boxUnits);
         content.appendChild(boxRow);
-    });
+      });
 
     // Afficher le matériel hobby
     transaction.items
-    .filter((item) => item.type === "material")
-    .forEach((item) => {
+      .filter((item) => item.type === "material")
+      .forEach((item) => {
         const materialRow = document.createElement("div");
         materialRow.classList.add("transaction-unit");
 
@@ -384,9 +380,10 @@ export function renderTransactions() {
         materialName.textContent = item.name;
 
         const materialDetails = document.createElement("span");
-        materialDetails.textContent = item.quantity > 1
-        ? `Matériel hobby · × ${item.quantity}`
-        : "Matériel hobby";
+        materialDetails.textContent =
+          item.quantity > 1
+            ? `Matériel hobby · × ${item.quantity}`
+            : "Matériel hobby";
 
         materialInfo.append(materialName, materialDetails);
 
@@ -394,10 +391,10 @@ export function renderTransactions() {
         materialPrice.classList.add("transaction-unit-price");
 
         materialPrice.textContent = item.isGift
-        ? "Cadeau"
-        : (item.unitPrice * item.quantity).toLocaleString("fr-FR", {
-            style: "currency",
-            currency: "EUR",
+          ? "Cadeau"
+          : (item.unitPrice * item.quantity).toLocaleString("fr-FR", {
+              style: "currency",
+              currency: "EUR",
             });
 
         const materialActions = document.createElement("div");
@@ -407,56 +404,57 @@ export function renderTransactions() {
         priceEditors.set(item.id, priceEditor);
 
         materialActions.append(
-            materialPrice,
-            priceEditor,
-            createRemoveButton(() => {
-                const confirmed = confirm(
-                    `Supprimer définitivement "${item.name}" de cet achat ?`
-                );
+          materialPrice,
+          priceEditor,
+          createRemoveButton(() => {
+            const confirmed = confirm(
+              `Supprimer définitivement "${item.name}" de cet achat ?`,
+            );
 
-                if (!confirmed) return;
+            if (!confirmed) return;
 
-                // Retirer le matériel de la transaction
-                transaction.items = transaction.items.filter(
-                    (existingItem) => existingItem.id !== item.id
-                );
+            // Retirer le matériel de la transaction
+            transaction.items = transaction.items.filter(
+              (existingItem) => existingItem.id !== item.id,
+            );
 
-                // Recalculer le sous-total
-                transaction.subtotal = transaction.items.reduce(
-                    (total, purchasedItem) => {
-                        if (purchasedItem.isGift) return total;
+            // Recalculer le sous-total
+            transaction.subtotal = transaction.items.reduce(
+              (total, purchasedItem) => {
+                if (purchasedItem.isGift) return total;
 
-                        return total +
-                            purchasedItem.unitPrice * purchasedItem.quantity;
-                    },
-                    0
-                );
+                return total + purchasedItem.unitPrice * purchasedItem.quantity;
+              },
+              0,
+            );
 
-                finalizePurchaseRemoval(transaction);
-            })
+            finalizePurchaseRemoval(transaction);
+          }),
         );
 
         materialRow.append(materialInfo, materialActions);
         content.appendChild(materialRow);
-    });
+      });
 
     // Afficher les frais supplémentaires lorsqu'ils existent
     if (transaction.additionalCosts !== 0) {
-        const costsRow = document.createElement("div");
-        costsRow.classList.add("transaction-additional-costs");
+      const costsRow = document.createElement("div");
+      costsRow.classList.add("transaction-additional-costs");
 
-        const costsLabel = document.createElement("span");
-        costsLabel.textContent = "Frais supplémentaires";
+      const costsLabel = document.createElement("span");
+      costsLabel.textContent = "Frais supplémentaires";
 
-        const costsAmount = document.createElement("strong");
-        costsAmount.textContent =
-            transaction.additionalCosts.toLocaleString("fr-FR", {
-            style: "currency",
-            currency: "EUR",
-            });
+      const costsAmount = document.createElement("strong");
+      costsAmount.textContent = transaction.additionalCosts.toLocaleString(
+        "fr-FR",
+        {
+          style: "currency",
+          currency: "EUR",
+        },
+      );
 
-        costsRow.append(costsLabel, costsAmount);
-        content.appendChild(costsRow);
+      costsRow.append(costsLabel, costsAmount);
+      content.appendChild(costsRow);
     }
 
     const actions = document.createElement("div");
@@ -525,89 +523,91 @@ export function renderTransactions() {
     cancelButton.hidden = true;
 
     editButton.addEventListener("click", () => {
-        if (card.classList.contains("editing")) {
-            // Vérifier les prix avant de modifier les données
-            for (const editor of priceEditors.values()) {
-                const priceInput = editor.priceInput;
-                const unitPrice = Number(priceInput.value);
+      if (card.classList.contains("editing")) {
+        // Vérifier les prix avant de modifier les données
+        for (const editor of priceEditors.values()) {
+          const priceInput = editor.priceInput;
+          const unitPrice = Number(priceInput.value);
 
-                if (
-                    priceInput.value.trim() === "" ||
-                    !Number.isFinite(unitPrice) ||
-                    unitPrice < 0 ||
-                    !priceInput.validity.valid
-                ) {
-                    alert("Le prix unitaire doit être un montant valide et positif ou nul.");
-                    priceInput.focus();
-                    return;
-                }
-            }
-
-            // Préparer les articles modifiés
-            const updatedItems = transaction.items.map((item) => {
-                const editor = priceEditors.get(item.id);
-
-                if (!editor) return { ...item };
-
-                return {
-                    ...item,
-                    unitPrice: Number(editor.priceInput.value),
-                    isGift: editor.giftCheckbox.checked
-                };
-            });           
-
-            const additionalCosts = Number(feesInput.value);
-
-            if (
-                feesInput.value.trim() === "" ||
-                !Number.isFinite(additionalCosts) ||
-                additionalCosts < 0
-            ) {
-                alert("Le montant des frais supplémentaires est invalide.");
-                return;
-            }
-
-            const subtotal = updatedItems.reduce((total, item) => {
-                if (item.isGift) return total;
-
-                return total + item.unitPrice * item.quantity;
-            }, 0);
-
-            const total = subtotal + additionalCosts;
-
-            // Appliquer les modifications à la transaction
-            transaction.items = updatedItems;
-            transaction.subtotal = subtotal;
-            transaction.additionalCosts = additionalCosts;
-            transaction.total = total;
-
-            saveState();
-
-            // Actualiser la vue
-            renderTransactions();
-
+          if (
+            priceInput.value.trim() === "" ||
+            !Number.isFinite(unitPrice) ||
+            unitPrice < 0 ||
+            !priceInput.validity.valid
+          ) {
+            alert(
+              "Le prix unitaire doit être un montant valide et positif ou nul.",
+            );
+            priceInput.focus();
             return;
+          }
         }
 
-        card.classList.add("editing");
-        editButton.innerHTML = saveIcon;
+        // Préparer les articles modifiés
+        const updatedItems = transaction.items.map((item) => {
+          const editor = priceEditors.get(item.id);
 
-        editButton.title = "Enregistrer";
-        editButton.setAttribute("aria-label", "Enregistrer les modifications");
+          if (!editor) return { ...item };
 
-        cancelButton.hidden = false;
-        deleteButton.hidden = true;
+          return {
+            ...item,
+            unitPrice: Number(editor.priceInput.value),
+            isGift: editor.giftCheckbox.checked,
+          };
+        });
+
+        const additionalCosts = Number(feesInput.value);
+
+        if (
+          feesInput.value.trim() === "" ||
+          !Number.isFinite(additionalCosts) ||
+          additionalCosts < 0
+        ) {
+          alert("Le montant des frais supplémentaires est invalide.");
+          return;
+        }
+
+        const subtotal = updatedItems.reduce((total, item) => {
+          if (item.isGift) return total;
+
+          return total + item.unitPrice * item.quantity;
+        }, 0);
+
+        const total = subtotal + additionalCosts;
+
+        // Appliquer les modifications à la transaction
+        transaction.items = updatedItems;
+        transaction.subtotal = subtotal;
+        transaction.additionalCosts = additionalCosts;
+        transaction.total = total;
+
+        saveState();
+
+        // Actualiser la vue
+        renderTransactions();
+
+        return;
+      }
+
+      card.classList.add("editing");
+      editButton.innerHTML = saveIcon;
+
+      editButton.title = "Enregistrer";
+      editButton.setAttribute("aria-label", "Enregistrer les modifications");
+
+      cancelButton.hidden = false;
+      deleteButton.hidden = true;
     });
 
     cancelButton.addEventListener("click", () => {
-        card.classList.remove("editing");
-        editButton.innerHTML = editIcon;
+      card.classList.remove("editing");
+      editButton.innerHTML = editIcon;
 
-        editButton.title = "Modifier";
-        editButton.setAttribute("aria-label", "Modifier la transaction");
+      editButton.title = "Modifier";
+      editButton.setAttribute("aria-label", "Modifier la transaction");
 
-        cancelButton.hidden = true;
-        deleteButton.hidden = false;
+      cancelButton.hidden = true;
+      deleteButton.hidden = false;
     });
 
     const editFields = document.createElement("div");
@@ -629,10 +629,14 @@ export function renderTransactions() {
     <span>Ajouter un article</span>
     `;
 
+    addArticleButton.addEventListener("click", () => {
+      openPurchaseDrawer([], transaction);
+    });
+
     const feesGroup = document.createElement("div");
     feesGroup.classList.add(
-        "transaction-edit-fees",
-        "transaction-additional-costs"
+      "transaction-edit-fees",
+      "transaction-additional-costs",
     );
 
     const feesLabel = document.createElement("label");
