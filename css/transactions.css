@@ -28,6 +28,18 @@
   box-sizing: border-box;
 }
 
+.transaction-card::details-content {
+  height: 0;
+  overflow: hidden;
+  transition:
+    height 400ms ease-in-out,
+    content-visibility 400ms allow-discrete;
+}
+
+.transaction-card[open]::details-content {
+  height: auto;
+}
+
 /* En-tête */
 
 .transaction-summary {
@@ -368,98 +380,99 @@
 }
 
 .transaction-item-actions {
-    display: flex;
-    align-items: center;
-    gap: 12px;
-    margin-left: auto;
-    flex-shrink: 0;
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  margin-left: auto;
+  flex-shrink: 0;
 }
 
 /* Masquer les frais existants pendant l'édition */
-.transaction-card.editing .transaction-additional-costs:not(.transaction-edit-fees) {
-    display: none;
+.transaction-card.editing
+  .transaction-additional-costs:not(.transaction-edit-fees) {
+  display: none;
 }
 
 .transaction-edit-fees {
-    margin-top: 0;
+  margin-top: 0;
 }
 
 .transaction-edit-fees label {
-    width: 100%;
-    display: flex;
-    align-items: center;
-    justify-content: space-between;
-    gap: 16px;
+  width: 100%;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 16px;
 }
 
 .transaction-edit-fees label {
-    font-family: inherit;
-    font-size: inherit;
-    font-weight: 400;
-    color: var(--color-muted);
-    font-size: 0.9rem;
+  font-family: inherit;
+  font-size: inherit;
+  font-weight: 400;
+  color: var(--color-muted);
+  font-size: 0.9rem;
 }
 
 .transaction-add-article-btn {
-    background: transparent;
-    border: none;
-    border-radius: var(--radius-md);
-    padding: 8px 0;
+  background: transparent;
+  border: none;
+  border-radius: var(--radius-md);
+  padding: 8px 0;
 
-    color: var(--color-muted);
-    font-family: inherit;
-    font-size: 0.9rem;
-    font-weight: 400;
+  color: var(--color-muted);
+  font-family: inherit;
+  font-size: 0.9rem;
+  font-weight: 400;
 
-    box-shadow: none;
-    transition: color 0.15s ease;
+  box-shadow: none;
+  transition: color 0.15s ease;
 }
 
 .transaction-add-article-btn:hover {
-    background: transparent;
-    box-shadow: none;
-    transform: none;
-    color: var(--color-text);
+  background: transparent;
+  box-shadow: none;
+  transform: none;
+  color: var(--color-text);
 }
 
 .transaction-add-article-btn:active {
-    transform: none;
+  transform: none;
 }
 
 /* Champs de modification du prix */
 
 .transaction-price-editor {
-    display: none;
-    align-items: center;
-    gap: 12px;
+  display: none;
+  align-items: center;
+  gap: 12px;
 }
 
 .transaction-card.editing .transaction-price-editor {
-    display: flex;
+  display: flex;
 }
 
 /* Masquer le prix affiché pendant l'édition */
 
 .transaction-card.editing .transaction-unit-price {
-    display: none;
+  display: none;
 }
 
 .transaction-price-input {
-    width: 100px;
-    text-align: right;
+  width: 100px;
+  text-align: right;
 }
 
 /* Checkbox Cadeau */
 
 .transaction-gift-label {
-    display: inline-flex;
-    align-items: center;
-    gap: 6px;
-    font-size: 0.85rem;
-    color: var(--color-muted);
-    cursor: pointer;
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  font-size: 0.85rem;
+  color: var(--color-muted);
+  cursor: pointer;
 }
 
 .transaction-gift-label input {
-    cursor: pointer;
+  cursor: pointer;
 }

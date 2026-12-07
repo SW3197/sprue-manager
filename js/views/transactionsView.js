@@ -21,6 +21,62 @@ function finalizePurchaseRemoval(transaction) {
   renderTransactions();
 }
 
+function setupTransactionAnimation(card, summary) {
+  let animation = null;
+
+  summary.addEventListener("click", (event) => {
+    event.preventDefault();
+
+    if (animation) return;
+
+    const isOpening = !card.open;
+
+    if (window.matchMedia("(prefers-reduced-motion: reduce)").matches) {
+      card.open = isOpening;
+      return;
+    }
+
+    // Mesurer la hauteur actuelle
+    const startHeight = card.getBoundingClientRect().height;
+
+    // Rendre le contenu accessible pour mesurer la hauteur ouverte
+    if (isOpening) {
+      card.open = true;
+    }
+
+    // Mesurer la hauteur cible
+    const borderHeight = card.offsetHeight - card.clientHeight;
+
+    const closedHeight = summary.getBoundingClientRect().height + borderHeight;
+
+    const openHeight =
+      closedHeight + card.querySelector(".transaction-content").scrollHeight;
+
+    const endHeight = isOpening ? openHeight : closedHeight;
+
+    // Fixer explicitement la hauteur de départ
+    card.style.height = `${startHeight}px`;
+
+    animation = card.animate(
+      [{ height: `${startHeight}px` }, { height: `${endHeight}px` }],
+      {
+        duration: isOpening ? 350 : 300,
+        easing: "ease-in-out",
+        fill: "forwards",
+      },
+    );
+
+    animation.onfinish = () => {
+      card.open = isOpening;
+
+      // Rendre à la carte sa hauteur naturelle
+      animation.cancel();
+      animation = null;
+      card.style.height = "";
+    };
+  });
+}
+
 export function renderTransactions() {
   const transactionsList = document.getElementById("transactions-list");
 
@@ -680,6 +736,7 @@ export function renderTransactions() {
     content.appendChild(actions);
 
     card.append(summary, content);
+    setupTransactionAnimation(card, summary);
     transactionsList.appendChild(card);
   });
 }
