@@ -516,6 +516,27 @@ export function renderTransactions() {
     </svg>
     `;
 
+    deleteButton.addEventListener("click", () => {
+      const confirmed = confirm(
+        "Supprimer définitivement cette transaction et toutes les unités associées de la Collection ?",
+      );
+
+      if (!confirmed) return;
+
+      // Supprimer les unités issues de cet achat
+      state.units = state.units.filter(
+        (unit) => unit.purchaseId !== transaction.id,
+      );
+
+      // Supprimer la transaction
+      state.transactions = state.transactions.filter(
+        (existingTransaction) => existingTransaction.id !== transaction.id,
+      );
+
+      saveState();
+      renderTransactions();
+    });
+
     const cancelButton = document.createElement("button");
     cancelButton.type = "button";
     cancelButton.classList.add("transaction-cancel-btn");
