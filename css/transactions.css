@@ -464,3 +464,51 @@
 .transaction-gift-label input {
   cursor: pointer;
 }
+
+/* =====================================
+   TYPES DE TRANSACTIONS
+   ===================================== */
+
+.transaction-sale {
+  border-left-color: #66bb6a;
+}
+
+.transaction-sale .transaction-type {
+  color: #66bb6a;
+}
+
+.transaction-donation {
+  border-left-color: #d4b44c;
+}
+
+.transaction-donation .transaction-type {
+  color: #d4b44c;
+}
+
+.transaction-loss {
+  border-left-color: #6495ed;
+}
+
+.transaction-loss .transaction-type {
+  color: #6495ed;
+}
+
+.transaction-note {
+  white-space: pre-wrap;
+  overflow-wrap: anywhere;
+}
+
+.transaction-edit-fields > label {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+}
+
+.transaction-edit-fields > label[hidden] {
+  display: none;
+}
+
+.transaction-edit-fields > label:has(input[type="checkbox"]) {
+  flex-direction: row;
+  align-items: center;
+}

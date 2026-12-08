@@ -1,6 +1,8 @@
 import { state } from "../state.js";
 import { saveState } from "../storage.js";
 import { openPurchaseDrawer } from "./purchaseDrawer.js";
+import { gameLabels } from "../utils/games.js";
+import { renderCollection } from "./collectionView.js";
 
 function finalizePurchaseRemoval(transaction) {
   if (transaction.items.length === 0) {
@@ -77,6 +79,368 @@ function setupTransactionAnimation(card, summary) {
   });
 }
 
+function createExitTransactionCard(transaction) {
+  const typeLabels = {
+    sale: "💰 Vente",
+    donation: "🎁 Don",
+    loss: "📦 Perte",
+  };
+
+  const card = document.createElement("details");
+  card.classList.add("transaction-card", `transaction-${transaction.type}`);
+
+  const summary = document.createElement("summary");
+  summary.classList.add("transaction-summary");
+
+  const type = document.createElement("span");
+  type.classList.add("transaction-type");
+  type.textContent = typeLabels[transaction.type];
+
+  const date = document.createElement("span");
+  date.classList.add("transaction-date");
+
+  date.textContent = transaction.date
+    ? new Date(`${transaction.date}T00:00:00`).toLocaleDateString("fr-FR")
+    : "Date inconnue";
+
+  const amount = document.createElement("span");
+  amount.classList.add("transaction-amount");
+
+  amount.textContent =
+    transaction.total === null
+      ? "—"
+      : transaction.total.toLocaleString("fr-FR", {
+          style: "currency",
+          currency: "EUR",
+          signDisplay: "exceptZero",
+        });
+
+  summary.append(type, date, amount);
+
+  const content = document.createElement("div");
+  content.classList.add("transaction-content");
+
+  const units = transaction.unitIds
+    .map((id) => state.units.find((unit) => unit.id === id))
+    .filter(Boolean);
+
+  const unitsTitle = document.createElement("h3");
+  unitsTitle.textContent = "Unités concernées";
+
+  content.appendChild(unitsTitle);
+
+  units.forEach((unit) => {
+    const row = document.createElement("div");
+    row.classList.add("transaction-unit");
+
+    const info = document.createElement("div");
+    info.classList.add("transaction-unit-info");
+
+    const name = document.createElement("strong");
+    name.textContent = `${unit.name} ${unit.nameSuffix || ""}`.trim();
+
+    const details = document.createElement("span");
+    details.textContent = [gameLabels[unit.game] || unit.game, unit.faction]
+      .filter(Boolean)
+      .join(" — ");
+
+    const quantity = document.createElement("span");
+    quantity.textContent = `${unit.miniatureCount} figurine(s)`;
+
+    info.append(name, details);
+    row.append(info, quantity);
+
+    content.appendChild(row);
+  });
+
+  const totalMiniatures = units.reduce(
+    (total, unit) => total + Number(unit.miniatureCount || 0),
+    0,
+  );
+
+  const counters = document.createElement("p");
+
+  counters.textContent = `${units.length} unité(s) — ${totalMiniatures} figurine(s)`;
+
+  content.appendChild(counters);
+
+  if (units.length !== transaction.unitIds.length) {
+    const warning = document.createElement("p");
+
+    warning.textContent =
+      "Attention : certaines unités référencées sont introuvables.";
+
+    content.appendChild(warning);
+  }
+
+  function appendFinancialRow(label, value) {
+    const row = document.createElement("div");
+    row.classList.add("transaction-additional-costs");
+
+    const title = document.createElement("span");
+    title.textContent = label;
+
+    const amount = document.createElement("strong");
+    amount.textContent = value.toLocaleString("fr-FR", {
+      style: "currency",
+      currency: "EUR",
+    });
+
+    row.append(title, amount);
+    content.appendChild(row);
+  }
+
+  if (transaction.subtotal !== null) {
+    appendFinancialRow("Prix de vente global", transaction.subtotal);
+  }
+
+  if (transaction.additionalCosts !== null) {
+    appendFinancialRow("Frais annexes", transaction.additionalCosts);
+  }
+
+  if (transaction.note) {
+    const noteTitle = document.createElement("h3");
+    noteTitle.textContent = "Note";
+
+    const note = document.createElement("p");
+    note.classList.add("transaction-note");
+    note.textContent = transaction.note;
+
+    content.append(noteTitle, note);
+  }
+
+  const editFields = document.createElement("div");
+  editFields.classList.add("transaction-edit-fields");
+
+  editFields.innerHTML = `
+  <label>
+    Type de transaction
+    <select class="exit-edit-type">
+      <option value="sale">Vente</option>
+      <option value="donation">Don</option>
+      <option value="loss">Perte</option>
+    </select>
+  </label>
+
+  <label>
+    Date de sortie
+    <input type="date" class="exit-edit-date">
+  </label>
+
+  <label>
+    <input type="checkbox" class="exit-edit-date-unknown">
+    Date inconnue
+  </label>
+
+  <label class="exit-edit-price-field">
+    Prix de vente global
+    <input type="number" class="exit-edit-price"
+           min="0" step="0.01">
+  </label>
+
+  <label class="exit-edit-costs-field">
+    Frais annexes
+    <input type="number" class="exit-edit-costs"
+           min="0" step="0.01">
+  </label>
+
+  <label>
+    Note
+    <textarea class="exit-edit-note" rows="3"></textarea>
+  </label>
+`;
+
+  content.appendChild(editFields);
+
+  const typeInput = editFields.querySelector(".exit-edit-type");
+  const dateInput = editFields.querySelector(".exit-edit-date");
+  const dateUnknownInput = editFields.querySelector(".exit-edit-date-unknown");
+
+  const priceField = editFields.querySelector(".exit-edit-price-field");
+  const priceInput = editFields.querySelector(".exit-edit-price");
+
+  const costsField = editFields.querySelector(".exit-edit-costs-field");
+  const costsInput = editFields.querySelector(".exit-edit-costs");
+
+  const noteInput = editFields.querySelector(".exit-edit-note");
+
+  function updateEditFinancialFields() {
+    const isSale = typeInput.value === "sale";
+    const isLoss = typeInput.value === "loss";
+
+    priceField.hidden = !isSale;
+    priceInput.disabled = !isSale;
+    priceInput.required = isSale;
+
+    costsField.hidden = isLoss;
+    costsInput.disabled = isLoss;
+  }
+
+  function updateEditDateField() {
+    dateInput.disabled = dateUnknownInput.checked;
+    dateInput.required = !dateUnknownInput.checked;
+  }
+
+  typeInput.addEventListener("change", updateEditFinancialFields);
+
+  dateUnknownInput.addEventListener("change", updateEditDateField);
+
+  function resetEditFields() {
+    typeInput.value = transaction.type;
+
+    dateInput.value = transaction.date ?? "";
+    dateUnknownInput.checked = !transaction.date;
+
+    priceInput.value = transaction.subtotal ?? "";
+    costsInput.value = transaction.additionalCosts ?? "";
+
+    noteInput.value = transaction.note ?? "";
+
+    updateEditFinancialFields();
+    updateEditDateField();
+  }
+
+  const actions = document.createElement("div");
+  actions.classList.add("transaction-actions");
+
+  const editButton = document.createElement("button");
+  editButton.type = "button";
+  editButton.classList.add("transaction-edit-btn");
+  editButton.title = "Modifier";
+  editButton.setAttribute("aria-label", "Modifier la transaction");
+
+  const editIcon = `
+  <svg xmlns="http://www.w3.org/2000/svg"
+       width="18" height="18" viewBox="0 0 24 24"
+       fill="none" stroke="currentColor"
+       stroke-width="2" stroke-linecap="round"
+       stroke-linejoin="round" aria-hidden="true">
+    <path d="M12 20h9"/>
+    <path d="M16.5 3.5a2.12 2.12 0 0 1 3 3L7 19l-4 1 1-4Z"/>
+  </svg>
+`;
+
+  const saveIcon = `
+  <svg xmlns="http://www.w3.org/2000/svg"
+       width="18" height="18" viewBox="0 0 24 24"
+       fill="none" stroke="currentColor"
+       stroke-width="2" stroke-linecap="round"
+       stroke-linejoin="round" aria-hidden="true">
+    <path d="M20 6 9 17l-5-5"/>
+  </svg>
+`;
+
+  editButton.innerHTML = editIcon;
+
+  const deleteBtn = document.createElement("button");
+  deleteBtn.type = "button";
+  deleteBtn.classList.add("transaction-delete-btn");
+  deleteBtn.title = "Supprimer la transaction";
+  deleteBtn.setAttribute("aria-label", "Supprimer la transaction");
+
+  deleteBtn.innerHTML = `
+  <svg xmlns="http://www.w3.org/2000/svg"
+       width="18" height="18" viewBox="0 0 24 24"
+       fill="none" stroke="currentColor"
+       stroke-width="2" stroke-linecap="round"
+       stroke-linejoin="round" aria-hidden="true">
+    <path d="M3 6h18"/>
+    <path d="M19 6v14a2 2 0 0 1-2 2H7a2 2 0 0 1-2-2V6"/>
+    <path d="M8 6V4a2 2 0 0 1 2-2h4a2 2 0 0 1 2 2v2"/>
+    <path d="M10 11v6"/>
+    <path d="M14 11v6"/>
+  </svg>
+`;
+
+  deleteBtn.addEventListener("click", () => {
+    const affectedUnits = state.units.filter((unit) =>
+      transaction.unitIds.includes(unit.id),
+    );
+
+    const totalMiniatures = affectedUnits.reduce(
+      (total, unit) => total + Number(unit.miniatureCount || 0),
+      0,
+    );
+
+    const confirmed = confirm(
+      `Supprimer cette transaction ?\n\n` +
+        `${affectedUnits.length} unité(s) représentant ` +
+        `${totalMiniatures} figurine(s) seront réintégrées ` +
+        `à votre collection.\n\n` +
+        `Les achats d'origine et les historiques hobby ` +
+        `seront conservés.`,
+    );
+
+    if (!confirmed) return;
+
+    affectedUnits.forEach((unit) => {
+      unit.ownershipStatus = "owned";
+    });
+
+    state.transactions = state.transactions.filter(
+      (existingTransaction) => existingTransaction.id !== transaction.id,
+    );
+
+    saveState();
+
+    renderTransactions();
+    renderCollection();
+  });
+
+  const cancelButton = document.createElement("button");
+  cancelButton.type = "button";
+  cancelButton.classList.add("transaction-cancel-btn");
+  cancelButton.textContent = "Annuler";
+  cancelButton.hidden = true;
+
+  function enterEditMode() {
+    card.classList.add("editing");
+
+    editButton.innerHTML = saveIcon;
+    editButton.title = "Enregistrer";
+    editButton.setAttribute("aria-label", "Enregistrer les modifications");
+
+    cancelButton.hidden = false;
+    deleteBtn.hidden = true;
+  }
+
+  function exitEditMode() {
+    resetEditFields();
+
+    card.classList.remove("editing");
+
+    editButton.innerHTML = editIcon;
+    editButton.title = "Modifier";
+    editButton.setAttribute("aria-label", "Modifier la transaction");
+
+    cancelButton.hidden = true;
+    deleteBtn.hidden = false;
+  }
+
+  editButton.addEventListener("click", () => {
+    if (card.classList.contains("editing")) {
+      // Enregistrement à implémenter ultérieurement
+      exitEditMode();
+      return;
+    }
+
+    enterEditMode();
+  });
+
+  cancelButton.addEventListener("click", () => {
+    exitEditMode();
+  });
+
+  actions.append(editButton, cancelButton, deleteBtn);
+  content.appendChild(actions);
+
+  card.append(summary, content);
+
+  setupTransactionAnimation(card, summary);
+
+  return card;
+}
+
 export function renderTransactions() {
   const transactionsList = document.getElementById("transactions-list");
 
@@ -112,6 +476,13 @@ export function renderTransactions() {
   });
 
   sortedTransactions.forEach((transaction) => {
+    if (["sale", "donation", "loss"].includes(transaction.type)) {
+      const card = createExitTransactionCard(transaction);
+
+      transactionsList.appendChild(card);
+      return;
+    }
+
     // Carte dépliable
     const card = document.createElement("details");
     card.classList.add("transaction-card");

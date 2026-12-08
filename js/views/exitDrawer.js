@@ -1,6 +1,9 @@
-import { openDrawer } from "../ui/drawers.js";
+import { openDrawer, closeDrawer } from "../ui/drawers.js";
 import { state } from "../state.js";
 import { gameLabels } from "../utils/games.js";
+import { saveState } from "../storage.js";
+import { renderTransactions } from "./transactionsView.js";
+import { renderCollection } from "./collectionView.js";
 
 export function openExitDrawer() {
   const today = new Date().toLocaleDateString("en-CA");
@@ -365,6 +368,23 @@ export function openExitDrawer() {
       note: exitNote.value.trim(),
     };
 
-    console.log(transaction);
+    const ownershipStatusByType = {
+      sale: "sold",
+      donation: "donated",
+      loss: "lost",
+    };
+
+    state.transactions.push(transaction);
+
+    selectedUnits.forEach((unit) => {
+      unit.ownershipStatus = ownershipStatusByType[type];
+    });
+
+    saveState();
+
+    renderTransactions();
+    renderCollection();
+
+    closeDrawer();
   });
 }
