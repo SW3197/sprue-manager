@@ -1,390 +1,622 @@
-import { openDrawer, closeDrawer } from "../ui/drawers.js";
-import { state } from "../state.js";
-import { gameLabels } from "../utils/games.js";
-import { saveState } from "../storage.js";
-import { renderTransactions } from "./transactionsView.js";
-import { renderCollection } from "./collectionView.js";
+/*==================================================
+  MODULE : exitDrawer.js
 
-export function openExitDrawer() {
-  const today = new Date().toLocaleDateString("en-CA");
+  RESPONSABILITÉS :
+  - Afficher le formulaire de sortie de collection
+  - Gérer le type de sortie
+  - Gérer la date et les informations financières
+  - Intégrer le composant de sélection des unités
+  - Transmettre les données au moteur métier
+  - Déclencher la sauvegarde et le rendu
+
+  TYPES DE SORTIE :
+  - Vente
+  - Don
+  - Perte
+
+  IMPORTANT :
+  Les règles métier sont centralisées
+  dans transactions.js.
+
+  Ce module ne modifie directement ni les unités
+  ni les transactions du state.
+==================================================*/
+
+/*==================================================
+  1. IMPORTS
+==================================================*/
+
+import { openDrawer, closeDrawer } from "../ui/drawers.js";
+
+import { state } from "../state.js";
+
+import { saveState } from "../storage.js";
+
+import { renderTransactions } from "./transactionsView.js";
+
+import { refreshCollection } from "../app.js";
+
+import { createUnitSelector } from "./unitSelectionDrawer.js";
+
+import { getTodayDate } from "../utils/dates.js";
+
+import { formatCurrency } from "../utils/currency.js";
+
+import {
+  EXIT_TRANSACTION_TYPES,
+  calculateTransactionTotals,
+  prepareTransactionChange,
+  applyTransactionChange,
+} from "../modules/transactions.js";
+
+/*==================================================
+  2. OUVERTURE DU DRAWER
+==================================================*/
+
+/**
+ * Ouvre le formulaire de création d'une sortie.
+ *
+ * @param {Object} options - Configuration facultative
+ *
+ * @param {string[]} options.selectedUnitIds
+ * Identifiants des unités présélectionnées.
+ *
+ * @param {string} options.initialType
+ * Type de sortie sélectionné à l'ouverture.
+ *
+ * Par défaut, le formulaire s'ouvre sur une vente
+ * sans aucune unité présélectionnée.
+ */
+
+export function openExitDrawer({
+  selectedUnitIds = [],
+  initialType = "sale",
+} = {}) {
+  /*----------------------------------------------
+    A. VALIDATION DE LA CONFIGURATION
+  ----------------------------------------------*/
+
+  if (!EXIT_TRANSACTION_TYPES.includes(initialType)) {
+    throw new Error("Le type de sortie initial est invalide.");
+  }
+
+  if (!Array.isArray(selectedUnitIds)) {
+    throw new TypeError(
+      "Les unités présélectionnées doivent être fournies dans un tableau.",
+    );
+  }
+
+  /*----------------------------------------------
+    B. UNITÉS DISPONIBLES
+  ----------------------------------------------*/
+
+  // Seules les unités actuellement possédées
+  // peuvent faire l'objet d'une nouvelle sortie.
+
   const availableUnits = state.units.filter(
     (unit) => unit.ownershipStatus === "owned",
   );
-  const selectedUnitIds = [];
+
+  const availableUnitIds = new Set(availableUnits.map((unit) => unit.id));
+
+  // Vérifier la disponibilité des unités
+  // présélectionnées avant d'ouvrir le drawer.
+
+  if (selectedUnitIds.some((unitId) => !availableUnitIds.has(unitId))) {
+    throw new Error(
+      "Certaines unités présélectionnées ne sont plus disponibles.",
+    );
+  }
+
+  const today = getTodayDate();
+
+  /*================================================
+    3. CONSTRUCTION DU FORMULAIRE
+  ================================================*/
 
   openDrawer(`
-        <h2>Enregistrer une sortie</h2>
+    <h2>Enregistrer une sortie</h2>
 
-        <form id="exit-form">
+    <form id="exit-form">
 
-        <fieldset>
+      <fieldset>
+
         <legend>Type de sortie</legend>
 
         <label>
-          <input type="radio" name="exit-type"
-                 value="sale" checked>
+          <input
+            type="radio"
+            name="exit-type"
+            value="sale"
+            ${initialType === "sale" ? "checked" : ""}
+          >
           Vente
         </label>
 
         <label>
-          <input type="radio" name="exit-type"
-                 value="donation">
+          <input
+            type="radio"
+            name="exit-type"
+            value="donation"
+            ${initialType === "donation" ? "checked" : ""}
+          >
           Don
         </label>
 
         <label>
-          <input type="radio" name="exit-type"
-                 value="loss">
+          <input
+            type="radio"
+            name="exit-type"
+            value="loss"
+            ${initialType === "loss" ? "checked" : ""}
+          >
           Perte
         </label>
+
       </fieldset>
 
-      <label for="exit-date">Date de sortie</label>
-      <input type="date" id="exit-date"
-             value="${today}" required>
+      <label for="exit-date">
+        Date de sortie
+      </label>
+
+      <input
+        type="date"
+        id="exit-date"
+        value="${today}"
+        required
+      >
 
       <label>
-        <input type="checkbox" id="exit-date-unknown">
+        <input
+          type="checkbox"
+          id="exit-date-unknown"
+        >
         Date inconnue
       </label>
 
-      <h3>Unités concernées</h3>
+      <div id="exit-unit-selector-container"></div>
 
-      <input
-        type="search"
-        id="exit-units-search"
-        placeholder="Rechercher une unité..."
-        >
+      <div id="exit-financial-fields">
 
-    <div id="exit-units-list"></div>
+        <div id="exit-price-field">
 
-    <h3>Récapitulatif de la sélection</h3>
+          <label for="exit-price">
+            Prix de vente global (€)
+          </label>
 
-    <div id="exit-selection-summary"></div>
+          <input
+            type="number"
+            id="exit-price"
+            min="0"
+            step="0.01"
+            required
+          >
 
-    <div id="exit-financial-fields">
+        </div>
 
-  <div id="exit-price-field">
-    <label for="exit-price">Prix de vente global (€)</label>
-    <input
-      type="number"
-      id="exit-price"
-      min="0"
-      step="0.01"
-      required
-    >
-  </div>
+        <div id="exit-costs-field">
 
-  <div id="exit-costs-field">
-    <label for="exit-costs">Frais annexes (€)</label>
-    <input
-      type="number"
-      id="exit-costs"
-      min="0"
-      step="0.01"
-      placeholder="0.00"
-    >
-  </div>
+          <label for="exit-costs">
+            Frais annexes (€)
+          </label>
 
-  <div id="exit-financial-summary">
-    Bilan financier :
-    <strong id="exit-total">0,00 €</strong>
-  </div>
+          <input
+            type="number"
+            id="exit-costs"
+            min="0"
+            step="0.01"
+            placeholder="0.00"
+          >
 
-    </div>
+        </div>
 
-    <label for="exit-note">Note (facultative)</label>
-    <textarea id="exit-note" rows="3"></textarea>
+        <div id="exit-financial-summary">
 
-    <button type="submit" id="exit-submit-btn">
+          Bilan financier :
+
+          <strong id="exit-total">
+            —
+          </strong>
+
+        </div>
+
+      </div>
+
+      <label for="exit-note">
+        Note (facultative)
+      </label>
+
+      <textarea
+        id="exit-note"
+        rows="3"
+      ></textarea>
+
+      <p
+        id="exit-error"
+        class="exit-error"
+        role="alert"
+        hidden
+      ></p>
+
+      <button
+        type="submit"
+        id="exit-submit-btn"
+      >
         Enregistrer la sortie
-    </button>
+      </button>
 
-        </form>
+    </form>
+  `);
 
-    `);
+  /*================================================
+    4. RÉFÉRENCES AUX ÉLÉMENTS DU FORMULAIRE
+  ================================================*/
+
+  const exitForm = document.getElementById("exit-form");
+
+  const exitTypeInputs = exitForm.querySelectorAll('input[name="exit-type"]');
 
   const exitDate = document.getElementById("exit-date");
+
   const exitDateUnknown = document.getElementById("exit-date-unknown");
+
+  const selectorContainer = document.getElementById(
+    "exit-unit-selector-container",
+  );
+
+  const exitFinancialFields = document.getElementById("exit-financial-fields");
+
+  const exitPriceField = document.getElementById("exit-price-field");
+
+  const exitPrice = document.getElementById("exit-price");
+
+  const exitCosts = document.getElementById("exit-costs");
+
+  const exitTotal = document.getElementById("exit-total");
+
+  const exitNote = document.getElementById("exit-note");
+
+  const exitSubmitBtn = document.getElementById("exit-submit-btn");
+
+  const errorMessage = document.getElementById("exit-error");
+
+  // Protection contre les doubles validations.
+
+  let isSubmitting = false;
+
+  /*================================================
+    5. GESTION DES MESSAGES D'ERREUR
+  ================================================*/
+
+  function showError(message) {
+    errorMessage.textContent = message;
+    errorMessage.hidden = false;
+  }
+
+  function clearError() {
+    errorMessage.textContent = "";
+    errorMessage.hidden = true;
+  }
+
+  /*================================================
+    6. SÉLECTION DES UNITÉS
+  ================================================*/
+
+  // Utiliser le composant commun de sélection.
+  //
+  // Toute la gestion de la recherche, des cases
+  // à cocher et du récapitulatif est déléguée
+  // à unitSelectionDrawer.js.
+
+  const selector = createUnitSelector({
+    units: availableUnits,
+
+    selectedUnitIds,
+
+    title: "Unités concernées",
+
+    onChange: () => {
+      clearError();
+      updateSubmitButton();
+    },
+  });
+
+  selectorContainer.appendChild(selector.container);
+
+  /**
+   * Empêche la validation d'une sortie vide.
+   */
+
+  function updateSubmitButton() {
+    exitSubmitBtn.disabled =
+      isSubmitting || selector.getSelectedUnitIds().length === 0;
+  }
+
+  /*================================================
+    7. GESTION DE LA DATE
+  ================================================*/
+
+  // Conserver la dernière date renseignée
+  // pour pouvoir la restaurer si l'utilisateur
+  // décoche la case "Date inconnue".
+
+  let previousDate = exitDate.value;
 
   exitDateUnknown.addEventListener("change", () => {
     if (exitDateUnknown.checked) {
+      previousDate = exitDate.value;
+
       exitDate.value = "";
       exitDate.disabled = true;
       exitDate.required = false;
     } else {
       exitDate.disabled = false;
       exitDate.required = true;
-      exitDate.value = today;
-    }
-  });
 
-  const exitUnitsList = document.getElementById("exit-units-list");
-
-  function normalizeSearch(text) {
-    return text
-      .normalize("NFD")
-      .replace(/[\u0300-\u036f]/g, "")
-      .toLowerCase()
-      .trim();
-  }
-
-  function renderAvailableUnits(search = "") {
-    exitUnitsList.innerHTML = "";
-
-    const normalizedSearch = normalizeSearch(search);
-
-    const filteredUnits = availableUnits.filter((unit) => {
-      const searchableText = normalizeSearch(
-        [
-          unit.name,
-          unit.nameSuffix,
-          unit.game,
-          gameLabels[unit.game],
-          unit.faction,
-        ].join(" "),
-      );
-
-      return searchableText.includes(normalizedSearch);
-    });
-
-    if (filteredUnits.length === 0) {
-      exitUnitsList.textContent = "Aucune unité disponible.";
-      return;
+      exitDate.value = previousDate || today;
     }
 
-    filteredUnits.forEach((unit) => {
-      const unitRow = document.createElement("label");
-      unitRow.classList.add("exit-unit-row");
-
-      const checkbox = document.createElement("input");
-      checkbox.type = "checkbox";
-      checkbox.value = unit.id;
-      checkbox.checked = selectedUnitIds.includes(unit.id);
-
-      const unitInfo = document.createElement("span");
-      unitInfo.textContent = `${unit.name} ${unit.nameSuffix || ""} — ${unit.miniatureCount} figurine(s)`;
-
-      checkbox.addEventListener("change", () => {
-        if (checkbox.checked) {
-          selectedUnitIds.push(unit.id);
-        } else {
-          const index = selectedUnitIds.indexOf(unit.id);
-
-          if (index !== -1) {
-            selectedUnitIds.splice(index, 1);
-          }
-        }
-
-        renderSelectionSummary();
-      });
-
-      unitRow.append(checkbox, unitInfo);
-      exitUnitsList.appendChild(unitRow);
-    });
-  }
-
-  function renderSelectionSummary() {
-    const summary = document.getElementById("exit-selection-summary");
-
-    summary.innerHTML = "";
-
-    const selectedUnits = availableUnits.filter((unit) =>
-      selectedUnitIds.includes(unit.id),
-    );
-
-    const totalMiniatures = selectedUnits.reduce(
-      (total, unit) => total + Number(unit.miniatureCount || 0),
-      0,
-    );
-
-    const counters = document.createElement("p");
-
-    counters.textContent = `${selectedUnits.length} unité(s) — ${totalMiniatures} figurine(s)`;
-
-    summary.appendChild(counters);
-
-    selectedUnits.forEach((unit) => {
-      const row = document.createElement("div");
-      row.classList.add("exit-selection-row");
-
-      const unitInfo = document.createElement("span");
-      unitInfo.textContent = `${unit.name} ${unit.nameSuffix || ""} — ${unit.miniatureCount} figurine(s)`;
-
-      const removeBtn = document.createElement("button");
-      removeBtn.type = "button";
-      removeBtn.textContent = "×";
-      removeBtn.setAttribute(
-        "aria-label",
-        `Retirer ${unit.name} ${unit.nameSuffix || ""}`,
-      );
-
-      removeBtn.addEventListener("click", () => {
-        const index = selectedUnitIds.indexOf(unit.id);
-
-        if (index !== -1) {
-          selectedUnitIds.splice(index, 1);
-        }
-
-        renderAvailableUnits(exitUnitsSearch.value);
-        renderSelectionSummary();
-      });
-
-      row.append(unitInfo, removeBtn);
-      summary.appendChild(row);
-    });
-  }
-
-  const exitUnitsSearch = document.getElementById("exit-units-search");
-
-  exitUnitsSearch.addEventListener("input", () => {
-    renderAvailableUnits(exitUnitsSearch.value);
+    clearError();
   });
 
-  renderAvailableUnits();
-  renderSelectionSummary();
+  /*================================================
+    8. GESTION DU TYPE DE SORTIE
+  ================================================*/
 
-  const exitTypeInputs = document.querySelectorAll('input[name="exit-type"]');
+  /**
+   * Retourne le type de sortie sélectionné.
+   */
 
-  const exitFinancialFields = document.getElementById("exit-financial-fields");
-
-  const exitPriceField = document.getElementById("exit-price-field");
-  const exitPrice = document.getElementById("exit-price");
-  const exitCosts = document.getElementById("exit-costs");
-  const exitTotal = document.getElementById("exit-total");
-
-  function updateExitTotal() {
-    const type = document.querySelector(
-      'input[name="exit-type"]:checked',
-    ).value;
-
-    const price = type === "sale" ? Number(exitPrice.value || 0) : 0;
-
-    const costs = type !== "loss" ? Number(exitCosts.value || 0) : 0;
-
-    const total = Math.round((price - costs) * 100) / 100;
-
-    exitTotal.textContent = total.toLocaleString("fr-FR", {
-      style: "currency",
-      currency: "EUR",
-    });
+  function getExitType() {
+    return exitForm.querySelector('input[name="exit-type"]:checked').value;
   }
+
+  /**
+   * Actualise les champs financiers disponibles
+   * en fonction du type de sortie.
+   *
+   * Vente :
+   * - Prix global obligatoire
+   * - Frais annexes facultatifs
+   *
+   * Don :
+   * - Aucun prix de vente
+   * - Frais annexes facultatifs
+   *
+   * Perte :
+   * - Aucune information financière
+   */
 
   function updateExitFinancialFields() {
-    const type = document.querySelector(
-      'input[name="exit-type"]:checked',
-    ).value;
+    const type = getExitType();
 
     const isSale = type === "sale";
     const isLoss = type === "loss";
 
+    // Masquer toutes les informations financières
+    // lorsqu'il s'agit d'une perte.
+
     exitFinancialFields.hidden = isLoss;
+
+    // Le prix de vente n'est disponible
+    // que pour une vente.
+
     exitPriceField.hidden = !isSale;
 
     exitPrice.disabled = !isSale;
     exitPrice.required = isSale;
 
+    // Les frais annexes sont disponibles
+    // pour les ventes et les dons.
+
     exitCosts.disabled = isLoss;
+
+    // Les valeurs saisies sont conservées
+    // lors des changements temporaires de type.
+    //
+    // Seules les valeurs compatibles avec
+    // le type final seront enregistrées.
 
     updateExitTotal();
   }
 
-  exitTypeInputs.forEach((input) => {
-    input.addEventListener("change", updateExitFinancialFields);
-  });
+  /*================================================
+    9. RÉCAPITULATIF FINANCIER
+  ================================================*/
 
-  exitPrice.addEventListener("input", updateExitTotal);
-  exitCosts.addEventListener("input", updateExitTotal);
+  /**
+   * Actualise le bilan financier de la sortie.
+   *
+   * Le calcul est effectué par transactions.js.
+   *
+   * Pendant la saisie, le récapitulatif peut
+   * rester incomplet si le prix ou les frais
+   * ne sont pas encore valides.
+   */
 
-  updateExitFinancialFields();
+  function updateExitTotal() {
+    const type = getExitType();
 
-  const exitForm = document.getElementById("exit-form");
-  const exitNote = document.getElementById("exit-note");
+    try {
+      const totals = calculateTransactionTotals({
+        type,
+
+        subtotal: type === "sale" ? exitPrice.value : null,
+
+        additionalCosts: type !== "loss" ? exitCosts.value : null,
+      });
+
+      exitTotal.textContent = formatCurrency(totals.total, { showSign: true });
+    } catch {
+      // Une saisie temporairement incomplète
+      // ne doit pas provoquer d'erreur visible
+      // à chaque frappe.
+      //
+      // La validation définitive interviendra
+      // lors de l'enregistrement.
+
+      exitTotal.textContent = "—";
+    }
+  }
+
+  /*================================================
+    10. COLLECTE DES DONNÉES
+  ================================================*/
+
+  /**
+   * Construit la transaction à partir du formulaire.
+   *
+   * Les montants définitifs, leur normalisation
+   * et leur validation sont pris en charge
+   * par le moteur métier.
+   */
+
+  function collectExitTransaction() {
+    const type = getExitType();
+
+    return {
+      id: crypto.randomUUID(),
+
+      type,
+
+      date: exitDateUnknown.checked ? null : exitDate.value,
+
+      createdAt: new Date().toISOString(),
+
+      unitIds: selector.getSelectedUnitIds(),
+
+      subtotal: type === "sale" ? exitPrice.value : null,
+
+      additionalCosts: type !== "loss" ? exitCosts.value : null,
+
+      note: exitNote.value.trim(),
+    };
+  }
+
+  /*================================================
+    11. VALIDATION DU FORMULAIRE
+  ================================================*/
 
   exitForm.addEventListener("submit", (event) => {
     event.preventDefault();
 
-    if (selectedUnitIds.length === 0) {
-      alert("Sélectionnez au moins une unité.");
+    if (isSubmitting) {
       return;
     }
 
-    const type = document.querySelector(
-      'input[name="exit-type"]:checked',
-    ).value;
+    clearError();
 
-    const date = exitDateUnknown.checked ? null : exitDate.value;
-
-    const selectedUnits = state.units.filter((unit) =>
-      selectedUnitIds.includes(unit.id),
-    );
-
-    if (
-      selectedUnits.length !== selectedUnitIds.length ||
-      selectedUnits.some((unit) => unit.ownershipStatus !== "owned")
-    ) {
-      alert("Certaines unités ne sont plus disponibles.");
+    if (!exitForm.reportValidity()) {
       return;
     }
 
-    if (date !== null) {
-      const invalidUnit = selectedUnits.find((unit) => {
-        const purchase = state.transactions.find(
-          (transaction) => transaction.id === unit.purchaseId,
-        );
+    isSubmitting = true;
 
-        return purchase?.date && purchase.date > date;
-      });
+    updateSubmitButton();
 
-      if (invalidUnit) {
-        alert(
-          `La date de sortie ne peut pas précéder la date d'achat de ${invalidUnit.name}.`,
-        );
+    selector.setDisabled(true);
+
+    try {
+      /*----------------------------------------
+          A. COLLECTE DE LA TRANSACTION
+        ----------------------------------------*/
+
+      const transaction = collectExitTransaction();
+
+      /*----------------------------------------
+          B. PRÉPARATION DU PLAN
+        ----------------------------------------*/
+
+      // Le moteur métier vérifie notamment :
+      //
+      // - La présence d'au moins une unité
+      // - L'existence des unités sélectionnées
+      // - Leur statut de possession
+      // - L'absence de sortie concurrente
+      // - La cohérence chronologique
+      // - La validité des montants financiers
+
+      const plan = prepareTransactionChange(null, transaction, state);
+
+      /*----------------------------------------
+          C. APPLICATION DU PLAN
+        ----------------------------------------*/
+
+      // Comme pour un nouvel achat,
+      // le bouton d'enregistrement constitue
+      // la confirmation utilisateur.
+      //
+      // Aucune modale supplémentaire
+      // n'est nécessaire pour une création.
+
+      const applied = applyTransactionChange(
+        plan,
+        {
+          confirmed: true,
+          answers: {},
+        },
+        state,
+      );
+
+      if (!applied) {
         return;
       }
+    } catch (error) {
+      // En cas d'erreur, conserver le formulaire
+      // et l'intégralité des informations saisies.
+
+      showError(error.message || "Impossible d'enregistrer la sortie.");
+
+      return;
+    } finally {
+      isSubmitting = false;
+
+      selector.setDisabled(false);
+
+      updateSubmitButton();
     }
 
-    const subtotal = type === "sale" ? Number(exitPrice.value) : null;
+    /*------------------------------------------
+        D. SAUVEGARDE ET ACTUALISATION DES VUES
+      ------------------------------------------*/
 
-    const additionalCosts =
-      type !== "loss" && exitCosts.value !== ""
-        ? Number(exitCosts.value)
-        : null;
+    // La transaction a été appliquée avec succès.
+    //
+    // Fermer le drawer avant le rendu afin
+    // d'éviter une nouvelle validation accidentelle.
 
-    const total =
-      subtotal === null && additionalCosts === null
-        ? null
-        : Math.round(((subtotal ?? 0) - (additionalCosts ?? 0)) * 100) / 100;
-
-    const transaction = {
-      id: crypto.randomUUID(),
-      type,
-      date,
-      createdAt: new Date().toISOString(),
-      unitIds: [...selectedUnitIds],
-      subtotal,
-      additionalCosts,
-      total,
-      note: exitNote.value.trim(),
-    };
-
-    const ownershipStatusByType = {
-      sale: "sold",
-      donation: "donated",
-      loss: "lost",
-    };
-
-    state.transactions.push(transaction);
-
-    selectedUnits.forEach((unit) => {
-      unit.ownershipStatus = ownershipStatusByType[type];
-    });
+    closeDrawer();
 
     saveState();
 
     renderTransactions();
-    renderCollection();
 
-    closeDrawer();
+    refreshCollection();
   });
+
+  /*================================================
+    12. ÉVÉNEMENTS DU FORMULAIRE
+  ================================================*/
+
+  exitTypeInputs.forEach((input) => {
+    input.addEventListener("change", () => {
+      clearError();
+
+      updateExitFinancialFields();
+    });
+  });
+
+  exitPrice.addEventListener("input", updateExitTotal);
+
+  exitCosts.addEventListener("input", updateExitTotal);
+
+  exitForm.addEventListener("input", clearError);
+
+  /*================================================
+    13. INITIALISATION
+  ================================================*/
+
+  updateExitFinancialFields();
+
+  updateSubmitButton();
 }
