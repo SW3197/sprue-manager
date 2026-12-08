@@ -1,40 +1,164 @@
-/* =====================================
-   LISTE DES TRANSACTIONS
-   ===================================== */
+/*==================================================
+  FEUILLE : transactions.css
+
+  RESPONSABILITÉS :
+  - Barre d'actions
+  - Filtres et recherche
+  - Liste des transactions
+  - Cartes d'achat et de sortie
+  - Articles et unités
+  - Informations financières
+  - Mode édition
+  - Actions et messages
+  - Adaptation responsive
+==================================================*/
+
+/*==================================================
+  1. BARRE D'ACTIONS
+==================================================*/
 
 .transactions-toolbar {
   display: flex;
+  flex-wrap: wrap;
   gap: var(--space-md);
+
   margin-bottom: var(--space-lg);
 }
+
+/*==================================================
+  2. FILTRES DES TRANSACTIONS
+==================================================*/
+
+.transactions-filters {
+  display: grid;
+
+  grid-template-columns:
+    minmax(0, 1fr)
+    minmax(0, 1fr);
+
+  gap: var(--space-md);
+
+  width: 100%;
+  max-width: 600px;
+
+  margin-bottom: var(--space-md);
+}
+
+.transaction-search-group {
+  grid-column: 1 / -1;
+}
+
+.transaction-search-group,
+.transaction-filter-group {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-sm);
+
+  min-width: 0;
+}
+
+.transactions-filters label {
+  color: var(--color-muted);
+  font-size: 0.85rem;
+}
+
+.transactions-filters input,
+.transactions-filters select {
+  width: 100%;
+  min-width: 0;
+}
+
+/*==================================================
+  3. COMPTEUR ET RÉINITIALISATION
+==================================================*/
+
+.transactions-results-toolbar {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  flex-wrap: wrap;
+
+  gap: var(--space-sm);
+
+  width: 100%;
+  max-width: 600px;
+
+  margin-bottom: var(--space-md);
+}
+
+#transaction-results-count {
+  margin: 0;
+
+  color: var(--color-muted);
+  font-size: 0.85rem;
+}
+
+#transaction-reset-filters {
+  background: transparent;
+  color: var(--color-muted);
+
+  padding: 6px 0;
+
+  font-size: 0.85rem;
+  font-weight: 400;
+
+  border: none;
+}
+
+#transaction-reset-filters:hover {
+  color: var(--color-text);
+  text-decoration: underline;
+}
+
+/*==================================================
+  4. LISTE DES TRANSACTIONS
+==================================================*/
 
 #transactions-list {
   display: flex;
   flex-direction: column;
+  align-items: flex-start;
+
   gap: var(--space-md);
 }
 
-/* Carte */
+.transactions-empty-message {
+  color: var(--color-muted);
+}
+
+/*==================================================
+  5. STRUCTURE COMMUNE DES CARTES
+==================================================*/
 
 .transaction-card {
   background: var(--color-surface);
+
   border: 1px solid var(--color-border);
   border-left: 4px solid #dc6666;
+
   border-radius: var(--radius-lg);
+
   overflow: hidden;
+
   width: 100%;
   max-width: 600px;
-  margin: 0 0 12px;
+
+  margin: 0;
+
   box-sizing: border-box;
 }
 
-/* En-tête */
+/*--------------------------------------------------
+  A. EN-TÊTE
+--------------------------------------------------*/
 
 .transaction-summary {
   display: flex;
   align-items: center;
+
   gap: 16px;
   padding: 16px;
+
   cursor: pointer;
   list-style: none;
 }
@@ -51,34 +175,37 @@
   background: rgba(128, 128, 128, 0.06);
 }
 
-/* Type de transaction */
+/*--------------------------------------------------
+  B. INFORMATIONS DU RÉSUMÉ
+--------------------------------------------------*/
 
 .transaction-type {
   font-weight: 600;
   color: #dc6666;
 }
 
-/* Date */
-
 .transaction-date {
   flex: 1;
+
   color: var(--color-muted);
   font-size: 0.9rem;
 }
-
-/* Montant */
 
 .transaction-amount {
   font-weight: 700;
   white-space: nowrap;
 }
 
-/* Chevron */
+/*--------------------------------------------------
+  C. CHEVRON
+--------------------------------------------------*/
 
 .transaction-summary::after {
   content: "⌄";
+
   font-size: 1.4rem;
   line-height: 1;
+
   transition: transform 0.2s ease;
 }
 
@@ -86,41 +213,137 @@
   transform: rotate(180deg);
 }
 
-/* Contenu dépliable */
+/*--------------------------------------------------
+  D. CONTENU DÉPLIABLE
+--------------------------------------------------*/
 
 .transaction-content {
   padding: 16px;
+
   border-top: 1px solid var(--color-border);
 }
 
-/* Adaptation mobile */
+.transaction-content h3 {
+  margin: 0 0 var(--space-sm);
 
-@media (max-width: 600px) {
-  .transaction-summary {
-    flex-wrap: wrap;
-    gap: 8px 12px;
-  }
-
-  .transaction-date {
-    flex-basis: 100%;
-    order: 3;
-  }
+  font-size: 1rem;
 }
 
-@media (prefers-reduced-motion: reduce) {
-  .transaction-summary::after {
-    transition: none;
-  }
+.transaction-content h4 {
+  margin: var(--space-sm) 0;
+
+  font-size: 0.9rem;
 }
 
-/* =====================================
-   UNITÉS ACHETÉES INDIVIDUELLEMENT
-   ===================================== */
+/*==================================================
+  6. COULEURS DES TYPES DE TRANSACTIONS
+==================================================*/
+
+/* Achat */
+
+.transaction-purchase {
+  border-left-color: #dc6666;
+}
+
+.transaction-purchase .transaction-type {
+  color: #dc6666;
+}
+
+/* Vente */
+
+.transaction-sale {
+  border-left-color: #66bb6a;
+}
+
+.transaction-sale .transaction-type {
+  color: #66bb6a;
+}
+
+/* Don */
+
+.transaction-donation {
+  border-left-color: #d4b44c;
+}
+
+.transaction-donation .transaction-type {
+  color: #d4b44c;
+}
+
+/* Perte */
+
+.transaction-loss {
+  border-left-color: #6495ed;
+}
+
+.transaction-loss .transaction-type {
+  color: #6495ed;
+}
+
+/*==================================================
+  7. ARTICLES ACHETÉS
+==================================================*/
+
+.transaction-article {
+  padding: 12px 0;
+
+  border-top: 1px solid var(--color-border);
+}
+
+.transaction-article-details {
+  margin: 6px 0;
+
+  color: var(--color-muted);
+  font-size: 0.85rem;
+
+  overflow-wrap: anywhere;
+}
+
+.transaction-box-header {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+
+  gap: 16px;
+}
+
+.transaction-box-title {
+  display: flex;
+  align-items: baseline;
+  flex-wrap: wrap;
+
+  gap: 8px;
+  min-width: 0;
+}
+
+.transaction-box-title strong {
+  overflow-wrap: anywhere;
+}
+
+.transaction-box-quantity {
+  color: var(--color-muted);
+
+  font-size: 0.85rem;
+  font-weight: 400;
+}
+
+.transaction-unit-price {
+  font-weight: 600;
+  white-space: nowrap;
+}
+
+.transaction-article-units {
+  margin-top: var(--space-sm);
+}
+
+/*==================================================
+  8. UNITÉS
+==================================================*/
 
 .transaction-unit {
   display: flex;
   align-items: center;
   justify-content: space-between;
+
   gap: 16px;
   padding: 12px 0;
 }
@@ -132,6 +355,7 @@
 .transaction-unit-info {
   display: flex;
   flex-direction: column;
+
   gap: 4px;
   min-width: 0;
 }
@@ -141,35 +365,44 @@
 }
 
 .transaction-unit-info span {
-  font-size: 0.85rem;
   color: var(--color-muted);
+  font-size: 0.85rem;
 }
 
-.transaction-unit-price {
-  font-weight: 600;
+.transaction-unit-count {
+  color: var(--color-muted);
+  font-size: 0.85rem;
+
   white-space: nowrap;
 }
 
-/* =====================================
-   COFFRETS ACHETÉS
-   ===================================== */
+.transaction-unit-counters {
+  margin: var(--space-md) 0;
 
-.transaction-box {
-  padding: 12px 0;
-  border-top: 1px solid var(--color-border);
+  color: var(--color-muted);
+  font-size: 0.85rem;
 }
 
-.transaction-box-header {
-  display: flex;
-  justify-content: space-between;
-  align-items: center;
-  gap: 16px;
+/*--------------------------------------------------
+  UNITÉS EN ATTENTE DE VALIDATION
+--------------------------------------------------*/
+
+.transaction-pending-unit,
+.transaction-unit-info .transaction-pending-unit {
+  color: var(--color-accent);
+  font-size: 0.8rem;
+  font-style: italic;
 }
+
+/*==================================================
+  9. COMPOSITION DES COFFRETS
+==================================================*/
 
 .transaction-box-units {
   margin-top: 8px;
   margin-left: 16px;
   padding-left: 16px;
+
   border-left: 2px solid var(--color-border);
 }
 
@@ -177,32 +410,46 @@
   padding: 8px 0;
 }
 
-.transaction-box-title {
-  display: flex;
-  align-items: baseline;
-  flex-wrap: wrap;
-  gap: 8px;
-  min-width: 0;
-}
-
-.transaction-box-quantity {
-  font-size: 0.85rem;
-  font-weight: 400;
+.transaction-composition-description {
   color: var(--color-muted);
+  font-size: 0.85rem;
+
+  margin: 8px 0 12px;
 }
 
-/* =====================================
-   FRAIS SUPPLÉMENTAIRES
-   ===================================== */
+.transaction-composition-row {
+  padding: 8px 0;
+}
+
+.transaction-composition-row + .transaction-composition-row {
+  border-top: 1px solid var(--color-border);
+}
+
+.transaction-composition-units {
+  margin: 4px 0;
+
+  color: var(--color-muted);
+  font-size: 0.8rem;
+
+  overflow-wrap: anywhere;
+}
+
+/*==================================================
+  10. INFORMATIONS FINANCIÈRES
+==================================================*/
+
+.transaction-financial-details {
+  margin-top: var(--space-md);
+}
 
 .transaction-additional-costs {
   display: flex;
   align-items: center;
   justify-content: space-between;
+
   gap: 16px;
 
   padding: 12px 0;
-  margin-top: 8px;
 
   border-top: 1px solid var(--color-border);
 }
@@ -216,248 +463,103 @@
   white-space: nowrap;
 }
 
-/* Actions sur une transaction */
+.transaction-total-row {
+  margin-top: var(--space-sm);
 
-.transaction-actions {
-  display: flex;
-  align-items: center;
-  gap: 8px;
-  margin-top: 16px;
-  padding-top: 12px;
-  border-top: 1px solid var(--color-border);
+  font-size: 1rem;
 }
 
-.transaction-actions button {
-  display: inline-flex;
-  align-items: center;
-  justify-content: center;
-  width: 40px;
-  height: 40px;
-  padding: 0;
-  background: transparent;
-  border: 1px solid var(--color-border);
-  cursor: pointer;
-}
-
-.transaction-edit-btn:hover {
-  border-color: currentColor;
-}
-
-.transaction-delete-btn {
-  margin-left: auto;
-  color: #e57373;
-}
-
-.transaction-delete-btn:hover {
-  background: rgba(229, 115, 115, 0.1);
-  border-color: #e57373;
-}
-
-/* Animation au survol */
-.transaction-actions button {
-  transition:
-    transform 0.1s ease-out,
-    background-color 0.1s ease-out,
-    border-color 0.1s ease-out,
-    box-shadow 0.1s ease-out;
-}
-
-.transaction-actions button:hover {
-  transform: translateY(-3px);
-  box-shadow: 0 4px 12px rgba(0, 0, 0, 0.25);
-}
-
-/* Animation au clic */
-.transaction-actions button:active {
-  transform: translateY(0) scale(0.95);
-}
-
-/* Accessibilité */
-@media (prefers-reduced-motion: reduce) {
-  .transaction-actions button {
-    transition: none;
-  }
-
-  .transaction-actions button:hover,
-  .transaction-actions button:active {
-    transform: none;
-  }
-}
-
-/* Mode édition */
-
-.transaction-actions button[hidden] {
-  display: none;
-}
-
-.transaction-cancel-btn {
-  width: auto !important;
-  padding: 0 12px !important;
-}
-
-.transaction-card.editing .transaction-edit-btn {
-  border-color: var(--color-border);
-}
-
-/* Commandes visibles uniquement en mode édition */
-
-.transaction-remove-btn,
-.transaction-edit-fields {
-  display: none;
-}
-
-.transaction-card.editing .transaction-remove-btn {
-  display: inline-flex;
-}
-
-.transaction-card.editing .transaction-edit-fields {
-  display: flex;
-}
-
-/* Bouton de retrait */
-
-.transaction-remove-btn {
-  align-items: center;
-  justify-content: center;
-  flex-shrink: 0;
-  width: 32px;
-  height: 32px;
-  padding: 0;
-  background: transparent;
-  border: 1px solid transparent;
-  border-radius: var(--radius-md);
-  color: #e57373;
-  cursor: pointer;
-}
-
-.transaction-remove-btn:hover {
-  background: rgba(229, 115, 115, 0.1);
-  border-color: #e57373;
-}
-
-/* Zone d'édition */
-
-.transaction-edit-fields {
-  flex-direction: column;
-  gap: 16px;
-  margin-top: 16px;
-}
-
-.transaction-add-article-btn {
-  display: inline-flex;
-  align-items: center;
-  align-self: flex-start;
-  gap: 8px;
-  cursor: pointer;
-}
-
-.transaction-edit-fees {
-  padding-top: 12px;
-  border-top: 1px solid var(--color-border);
-}
-
-.transaction-edit-fees label {
-  display: flex;
-  align-items: center;
-  justify-content: space-between;
-  gap: 16px;
-}
-
-.transaction-edit-fees input {
-  width: 110px;
-}
-
-.transaction-item-actions {
-  display: flex;
-  align-items: center;
-  gap: 12px;
-  margin-left: auto;
-  flex-shrink: 0;
-}
-
-/* Masquer les frais existants pendant l'édition */
-.transaction-card.editing
-  .transaction-additional-costs:not(.transaction-edit-fees) {
-  display: none;
-}
-
-.transaction-edit-fees {
-  margin-top: 0;
-}
-
-.transaction-edit-fees label {
-  width: 100%;
-  display: flex;
-  align-items: center;
-  justify-content: space-between;
-  gap: 16px;
-}
-
-.transaction-edit-fees label {
-  font-family: inherit;
-  font-size: inherit;
-  font-weight: 400;
-  color: var(--color-muted);
-  font-size: 0.9rem;
-}
-
-.transaction-add-article-btn {
-  background: transparent;
-  border: none;
-  border-radius: var(--radius-md);
-  padding: 8px 0;
-
-  color: var(--color-muted);
-  font-family: inherit;
-  font-size: 0.9rem;
-  font-weight: 400;
-
-  box-shadow: none;
-  transition: color 0.15s ease;
-}
-
-.transaction-add-article-btn:hover {
-  background: transparent;
-  box-shadow: none;
-  transform: none;
+.transaction-total-row span {
   color: var(--color-text);
+  font-weight: 600;
 }
 
-.transaction-add-article-btn:active {
-  transform: none;
+/*==================================================
+  11. MODE ÉDITION
+==================================================*/
+
+.transaction-edit-fields {
+  display: flex;
+  flex-direction: column;
+
+  gap: var(--space-md);
+
+  margin-bottom: var(--space-md);
 }
 
-/* Champs de modification du prix */
+.transaction-edit-fields > label,
+.transaction-costs-editor,
+.transaction-note-container > label {
+  display: flex;
+  flex-direction: column;
+
+  gap: 6px;
+
+  color: var(--color-muted);
+  font-size: 0.85rem;
+}
+
+.transaction-edit-fields input:not([type="checkbox"]),
+.transaction-edit-fields select,
+.transaction-costs-editor input {
+  width: 100%;
+  min-width: 0;
+}
+
+.transaction-edit-fields > label:has(input[type="checkbox"]) {
+  flex-direction: row;
+  align-items: center;
+}
+
+.transaction-costs-editor {
+  margin: var(--space-sm) 0;
+}
+
+.transaction-card.editing .transaction-box-header {
+  flex-wrap: wrap;
+}
+
+.transaction-card.editing .transaction-item-actions {
+  flex-wrap: wrap;
+}
+
+/*==================================================
+  12. MODIFICATION DES PRIX
+==================================================*/
 
 .transaction-price-editor {
-  display: none;
-  align-items: center;
+  display: flex;
+  align-items: flex-end;
+  flex-wrap: wrap;
+
   gap: 12px;
 }
 
-.transaction-card.editing .transaction-price-editor {
+.transaction-price-editor > label:not(.transaction-gift-label) {
   display: flex;
+  flex-direction: column;
+
+  gap: 6px;
+
+  color: var(--color-muted);
+  font-size: 0.8rem;
 }
 
-/* Masquer le prix affiché pendant l'édition */
-
-.transaction-card.editing .transaction-unit-price {
-  display: none;
+.transaction-price-editor input[type="number"] {
+  width: 110px;
 }
-
-.transaction-price-input {
-  width: 100px;
-  text-align: right;
-}
-
-/* Checkbox Cadeau */
 
 .transaction-gift-label {
   display: inline-flex;
   align-items: center;
+
   gap: 6px;
-  font-size: 0.85rem;
+
   color: var(--color-muted);
+  font-size: 0.85rem;
+
+  padding-bottom: 10px;
+
   cursor: pointer;
 }
 
@@ -465,50 +567,307 @@
   cursor: pointer;
 }
 
-/* =====================================
-   TYPES DE TRANSACTIONS
-   ===================================== */
+/*==================================================
+  13. ACTIONS SUR LES ARTICLES ET UNITÉS
+==================================================*/
 
-.transaction-sale {
-  border-left-color: #66bb6a;
+.transaction-item-actions {
+  display: flex;
+  align-items: center;
+
+  gap: 12px;
+
+  margin-left: auto;
+  min-width: 0;
 }
 
-.transaction-sale .transaction-type {
-  color: #66bb6a;
+/*--------------------------------------------------
+  A. BOUTON DE RETRAIT
+--------------------------------------------------*/
+
+.transaction-remove-item-btn {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+
+  flex-shrink: 0;
+
+  width: 32px;
+  height: 32px;
+
+  padding: 0;
+
+  background: transparent;
+
+  border: 1px solid transparent;
+  border-radius: var(--radius-md);
+
+  color: #e57373;
+  font-size: 1.2rem;
+
+  cursor: pointer;
 }
 
-.transaction-donation {
-  border-left-color: #d4b44c;
+.transaction-remove-item-btn:not(:disabled):hover {
+  background: rgba(229, 115, 115, 0.1);
+  border-color: #e57373;
 }
 
-.transaction-donation .transaction-type {
-  color: #d4b44c;
+/*--------------------------------------------------
+  B. AJOUT ET MODIFICATION DE SÉLECTION
+--------------------------------------------------*/
+
+.transaction-add-item-btn {
+  display: inline-flex;
+  align-items: center;
+
+  gap: 8px;
+
+  margin: var(--space-sm) 0;
+  padding: 8px 0;
+
+  background: transparent;
+  border: none;
+
+  color: var(--color-muted);
+
+  font-size: 0.9rem;
+  font-weight: 400;
+
+  cursor: pointer;
+
+  transition: color 0.15s ease;
 }
 
-.transaction-loss {
-  border-left-color: #6495ed;
+.transaction-add-item-btn:not(:disabled):hover {
+  color: var(--color-text);
 }
 
-.transaction-loss .transaction-type {
-  color: #6495ed;
+/*==================================================
+  14. NOTES
+==================================================*/
+
+.transaction-note-container:not(:empty) {
+  margin-top: var(--space-md);
 }
 
 .transaction-note {
+  margin: var(--space-sm) 0;
+
   white-space: pre-wrap;
   overflow-wrap: anywhere;
 }
 
-.transaction-edit-fields > label {
+/*==================================================
+  15. ACTIONS PRINCIPALES DES CARTES
+==================================================*/
+
+.transaction-actions {
+  display: flex;
+  align-items: center;
+
+  gap: 8px;
+
+  margin-top: 16px;
+  padding-top: 12px;
+
+  border-top: 1px solid var(--color-border);
+}
+
+.transaction-actions button {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+
+  width: 40px;
+  height: 40px;
+
+  padding: 0;
+
+  background: transparent;
+
+  border: 1px solid var(--color-border);
+
+  cursor: pointer;
+
+  transition:
+    transform 0.1s ease-out,
+    background-color 0.1s ease-out,
+    border-color 0.1s ease-out,
+    box-shadow 0.1s ease-out;
+}
+
+.transaction-actions button:not(:disabled):hover {
+  transform: translateY(-3px);
+
+  box-shadow: 0 4px 12px rgba(0, 0, 0, 0.25);
+}
+
+.transaction-actions button:not(:disabled):active {
+  transform: translateY(0) scale(0.95);
+}
+
+/*--------------------------------------------------
+  A. MODIFICATION ET ENREGISTREMENT
+--------------------------------------------------*/
+
+.transaction-edit-btn:not(:disabled):hover {
+  border-color: currentColor;
+}
+
+.transaction-card.editing .transaction-edit-btn {
+  color: #66bb6a;
+  border-color: #66bb6a;
+}
+
+/*--------------------------------------------------
+  B. ANNULATION
+--------------------------------------------------*/
+
+.transaction-actions .transaction-cancel-btn {
+  width: auto;
+  min-width: 40px;
+
+  padding: 0 12px;
+}
+
+/*--------------------------------------------------
+  C. SUPPRESSION
+--------------------------------------------------*/
+
+.transaction-delete-btn {
+  margin-left: auto;
+
+  color: #e57373;
+}
+
+.transaction-delete-btn:not(:disabled):hover {
+  background: rgba(229, 115, 115, 0.1);
+  border-color: #e57373;
+}
+
+/*==================================================
+  16. MESSAGES ET ERREURS
+==================================================*/
+
+.transaction-error {
+  color: #e57373;
+  font-size: 0.85rem;
+
+  overflow-wrap: anywhere;
+}
+
+.transaction-empty-message {
+  color: var(--color-muted);
+  font-size: 0.85rem;
+  font-style: italic;
+}
+
+/*==================================================
+  17. ADAPTATION MOBILE
+==================================================*/
+
+@media (max-width: 600px) {
+  .transactions-toolbar > button {
+    flex: 1 1 200px;
+  }
+
+  .transaction-summary {
+    flex-wrap: wrap;
+    gap: 8px 12px;
+  }
+
+  .transaction-date {
+    flex-basis: 100%;
+    order: 3;
+  }
+
+  .transaction-content {
+    padding: 12px;
+  }
+
+  .transaction-box-header {
+    flex-wrap: wrap;
+  }
+
+  .transaction-card.editing
+    .transaction-box-header
+    > .transaction-item-actions {
+    width: 100%;
+    margin-left: 0;
+  }
+
+  .transaction-box-units {
+    margin-left: 4px;
+    padding-left: 12px;
+  }
+
+  .transaction-unit {
+    gap: 8px;
+  }
+
+  .transaction-item-actions {
+    gap: 8px;
+  }
+}
+
+@media (max-width: 380px) {
+  .transactions-filters {
+    grid-template-columns: 1fr;
+  }
+
+  .transaction-unit-count {
+    white-space: normal;
+    text-align: right;
+  }
+}
+
+/*==================================================
+  18. ACCESSIBILITÉ DES ANIMATIONS
+==================================================*/
+
+@media (prefers-reduced-motion: reduce) {
+  .transaction-summary::after,
+  .transaction-actions button,
+  .transaction-add-item-btn {
+    transition: none;
+  }
+
+  .transaction-actions button:not(:disabled):hover,
+  .transaction-actions button:not(:disabled):active {
+    transform: none;
+  }
+}
+
+/*==================================================
+  ÉDITEUR DE COMPOSITION DES COFFRETS
+==================================================*/
+
+.transaction-composition-editor {
+  margin-top: 12px;
+}
+
+.transaction-composition-fields {
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+  padding: 12px 0;
+}
+
+.transaction-composition-fields label {
   display: flex;
   flex-direction: column;
   gap: 6px;
 }
 
-.transaction-edit-fields > label[hidden] {
-  display: none;
+.transaction-composition-fields input {
+  width: 100%;
+  box-sizing: border-box;
 }
 
-.transaction-edit-fields > label:has(input[type="checkbox"]) {
-  flex-direction: row;
+.transaction-composition-actions {
+  display: flex;
   align-items: center;
+  flex-wrap: wrap;
+  gap: 8px;
 }

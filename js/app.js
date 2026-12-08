@@ -32,7 +32,11 @@ import {
   openPasswordResetModal,
 } from "./views/passwordResetModalView.js";
 import { renderWishlist } from "./views/wishlistView.js";
-import { renderTransactions } from "./views/transactionsView.js";
+import {
+  renderTransactions,
+  setupTransactionFilters,
+  resetTransactionFilters,
+} from "./views/transactionsView.js";
 import { openPurchaseDrawer } from "./views/purchaseDrawer.js";
 import { openExitDrawer } from "./views/exitDrawer.js";
 
@@ -293,6 +297,11 @@ loginForm.addEventListener("submit", async (event) => {
   renderHomeView();
   refreshCollection();
 
+  // Actualiser les vues après le chargement
+  // des données du compte utilisateur.
+  renderWishlist();
+  resetTransactionFilters();
+
   isLoggedIn = true;
   updateAuthUI(isLoggedIn);
   showApp();
@@ -328,6 +337,11 @@ logoutButton.addEventListener("click", async () => {
 
   renderHomeView();
   refreshCollection();
+
+  // Réinitialiser les vues après la suppression
+  // des données locales du compte.
+  renderWishlist();
+  resetTransactionFilters();
 
   isLoggedIn = false;
   updateAuthUI(isLoggedIn);
@@ -470,7 +484,12 @@ async function initApp() {
 
   renderHomeView();
   refreshCollection();
+
+  // Initialisation des interactions communes
   setupKeyboardShortcuts();
+
+  // Initialisation des filtres des transactions
+  setupTransactionFilters();
 
   showView("home");
   showApp();

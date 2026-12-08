@@ -32,6 +32,10 @@
   display: none !important;
 }
 
+[hidden] {
+  display: none !important;
+}
+
 /*
    =====================================
    MODÈLE DE DIMENSIONNEMENT
@@ -80,4 +84,41 @@ button {
   background: var(--color-accent);
   border: none;
   font-weight: 700;
+}
+
+/* =====================================
+   CHAMPS DE TEXTE MULTILIGNES
+   ===================================== */
+
+textarea {
+  font: inherit;
+  color: var(--color-text);
+  background: var(--color-surface-light);
+
+  border: 1px solid var(--color-border);
+  border-radius: var(--radius-md);
+
+  padding: 0.7rem 1rem;
+
+  width: 100%;
+  min-height: 80px;
+
+  resize: vertical;
+}
+
+/* =====================================
+   CONTRÔLES DÉSACTIVÉS
+   ===================================== */
+
+button:disabled,
+input:disabled,
+select:disabled,
+textarea:disabled {
+  opacity: 0.5;
+  cursor: not-allowed;
+}
+
+input[type="checkbox"],
+input[type="radio"] {
+  accent-color: var(--color-accent);
 }

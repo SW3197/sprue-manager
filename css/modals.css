@@ -66,3 +66,213 @@
   justify-content: space-between;
   gap: var(--space-md);
 }
+
+/*==================================================
+  MODALE DE CONFIRMATION
+==================================================*/
+
+/*
+  La confirmation doit pouvoir s'afficher
+  au-dessus d'un drawer déjà ouvert.
+*/
+
+.modal-overlay:has(.confirmation-modal) {
+  z-index: 1200;
+}
+
+.modal.confirmation-modal {
+  max-width: 600px;
+  max-height: calc(100dvh - 2rem);
+
+  overflow-y: auto;
+
+  text-align: left;
+}
+
+/*==================================================
+  STRUCTURE DU FORMULAIRE
+==================================================*/
+
+.confirmation-form {
+  display: flex;
+  flex-direction: column;
+
+  gap: var(--space-md);
+}
+
+.confirmation-title {
+  margin: 0;
+
+  font-size: 1.25rem;
+}
+
+.confirmation-message {
+  margin: 0;
+
+  color: var(--color-muted);
+
+  font-size: 0.95rem;
+  line-height: 1.5;
+
+  overflow-wrap: anywhere;
+}
+
+/*==================================================
+  CONSÉQUENCES DE L'ACTION
+==================================================*/
+
+.confirmation-consequences {
+  padding: var(--space-md);
+
+  background: var(--color-surface-light);
+
+  border: 1px solid var(--color-border);
+  border-left: 3px solid var(--color-accent);
+
+  border-radius: var(--radius-md);
+}
+
+.confirmation-consequences h3,
+.confirmation-questions h3 {
+  margin: 0 0 var(--space-sm);
+
+  font-size: 0.95rem;
+}
+
+.confirmation-consequences ul {
+  margin: 0;
+
+  padding-left: 20px;
+}
+
+.confirmation-consequences li {
+  margin: 6px 0;
+
+  font-size: 0.9rem;
+  line-height: 1.5;
+
+  overflow-wrap: anywhere;
+}
+
+/*==================================================
+  QUESTIONS ET ARBITRAGES
+==================================================*/
+
+.confirmation-questions {
+  display: flex;
+  flex-direction: column;
+
+  gap: var(--space-md);
+}
+
+.confirmation-question {
+  display: flex;
+  flex-direction: column;
+
+  gap: var(--space-sm);
+
+  min-width: 0;
+
+  margin: 0;
+  padding: var(--space-md);
+
+  border: 1px solid var(--color-border);
+  border-radius: var(--radius-md);
+}
+
+.confirmation-question legend {
+  padding: 0 6px;
+
+  font-size: 0.9rem;
+  font-weight: 600;
+
+  overflow-wrap: anywhere;
+}
+
+.confirmation-question-description {
+  margin: 0;
+
+  color: var(--color-muted);
+
+  font-size: 0.85rem;
+  line-height: 1.5;
+}
+
+.confirmation-question input[type="number"],
+.confirmation-question input[type="text"],
+.confirmation-question select {
+  width: 100%;
+  min-width: 0;
+}
+
+.confirmation-option {
+  display: flex;
+  align-items: center;
+
+  gap: var(--space-sm);
+
+  padding: 8px;
+
+  font-size: 0.9rem;
+
+  cursor: pointer;
+}
+
+.confirmation-option input[type="radio"] {
+  flex-shrink: 0;
+
+  width: 16px;
+  height: 16px;
+
+  cursor: pointer;
+}
+
+/*==================================================
+  ACTIONS DE CONFIRMATION
+==================================================*/
+
+.confirmation-actions {
+  display: flex;
+  justify-content: flex-end;
+  flex-wrap: wrap;
+
+  gap: var(--space-sm);
+
+  padding-top: var(--space-md);
+
+  border-top: 1px solid var(--color-border);
+}
+
+.confirmation-cancel-btn {
+  background: transparent;
+
+  border: 1px solid var(--color-border);
+
+  color: var(--color-text);
+
+  font-weight: 400;
+}
+
+.confirmation-confirm-btn.danger {
+  background: #b94a48;
+
+  color: #ffffff;
+}
+
+.confirmation-confirm-btn.danger:not(:disabled):hover {
+  background: #a63e3c;
+}
+
+/*==================================================
+  ADAPTATION MOBILE
+==================================================*/
+
+@media (max-width: 600px) {
+  .modal.confirmation-modal {
+    padding: var(--space-md);
+  }
+
+  .confirmation-actions > button {
+    flex: 1 1 140px;
+  }
+}

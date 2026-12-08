@@ -191,7 +191,9 @@
             <div id="miniatures-grid"></div>
           </section>
 
+          <!-- Vue Transactions -->
           <section id="transactions-view" class="hidden">
+            <!-- Actions principales -->
             <div class="transactions-toolbar">
               <button id="add-transaction-btn" type="button">
                 + Enregistrer un achat
@@ -202,6 +204,65 @@
               </button>
             </div>
 
+            <!-- Filtres des transactions -->
+            <div class="transactions-filters">
+              <!-- Recherche textuelle -->
+              <div class="transaction-search-group">
+                <label for="transaction-search"> Rechercher </label>
+
+                <input
+                  id="transaction-search"
+                  type="search"
+                  placeholder="Article, unité, coffret, note..."
+                  autocomplete="off"
+                />
+              </div>
+
+              <!-- Filtre par type -->
+              <div class="transaction-filter-group">
+                <label for="transaction-type-filter">
+                  Type de transaction
+                </label>
+
+                <select id="transaction-type-filter">
+                  <option value="all">Toutes les transactions</option>
+
+                  <option value="purchase">Achats</option>
+
+                  <option value="sale">Ventes</option>
+
+                  <option value="donation">Dons</option>
+
+                  <option value="loss">Pertes</option>
+                </select>
+              </div>
+
+              <!-- Tri chronologique -->
+              <div class="transaction-filter-group">
+                <label for="transaction-sort"> Trier par </label>
+
+                <select id="transaction-sort">
+                  <option value="desc">Plus récentes</option>
+
+                  <option value="asc">Plus anciennes</option>
+                </select>
+              </div>
+            </div>
+
+            <!-- Compteur et réinitialisation des filtres -->
+            <div class="transactions-results-toolbar">
+              <p
+                id="transaction-results-count"
+                aria-live="polite"
+                aria-atomic="true"
+              ></p>
+
+              <button id="transaction-reset-filters" type="button">
+                Réinitialiser les filtres
+              </button>
+            </div>
+
+            <!-- Liste dynamique des transactions -->
             <div id="transactions-list"></div>
           </section>
 

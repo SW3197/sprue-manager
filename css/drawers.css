@@ -74,50 +74,432 @@
    ===================================== */
 
 .purchase-item {
-    display: grid;
-    grid-template-columns: repeat(2, minmax(0, 1fr));
-    gap: var(--space-sm) var(--space-md);
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: var(--space-sm) var(--space-md);
 
-    padding: var(--space-lg);
-    margin-bottom: var(--space-lg);
+  padding: var(--space-lg);
+  margin-bottom: var(--space-lg);
 
-    background: var(--color-surface-light);
-    border: 1px solid var(--color-border);
-    border-radius: var(--radius-lg);
+  background: var(--color-surface-light);
+  border: 1px solid var(--color-border);
+  border-radius: var(--radius-lg);
 }
 
 .purchase-item .purchase-field-group {
-    display: flex;
-    flex-direction: column;
-    align-items: stretch;
-    gap: var(--space-sm);
-    min-width: 0;
+  display: flex;
+  flex-direction: column;
+  align-items: stretch;
+  gap: var(--space-sm);
+  min-width: 0;
 }
 
 .purchase-item .purchase-field-group input,
 .purchase-item .purchase-field-group select {
-    width: 100%;
+  width: 100%;
 }
 
 .purchase-field-group input,
 .purchase-field-group select {
-    width: 100%;
+  width: 100%;
 }
 
 .purchase-item-specific-fields {
-    grid-column: 1 / -1;
+  grid-column: 1 / -1;
 }
 
 @media (max-width: 600px) {
-    .purchase-item {
-        grid-template-columns: 1fr;
-    }
+  .purchase-item {
+    grid-template-columns: 1fr;
+  }
 }
 
 .purchase-miniature-count-group {
-    max-width: 250px;
+  max-width: 250px;
 }
 
 .purchase-item-specific-fields > .purchase-field-group {
-    max-width: 400px;
+  max-width: 400px;
+}
+
+/*==================================================
+  FORMULAIRE D'ACQUISITION
+==================================================*/
+
+.purchase-box-composition {
+  display: flex;
+  flex-direction: column;
+
+  gap: var(--space-sm);
+
+  margin-top: var(--space-md);
+}
+
+.purchase-unit-row {
+  display: flex;
+  align-items: flex-end;
+  flex-wrap: wrap;
+
+  gap: var(--space-sm);
+
+  padding: var(--space-sm) 0;
+}
+
+.purchase-unit-row > .purchase-field-group {
+  flex: 1 1 120px;
+  min-width: 0;
+}
+
+.purchase-box-units {
+  display: flex;
+  flex-direction: column;
+
+  gap: var(--space-sm);
+}
+
+.purchase-remove-item-btn {
+  background: transparent;
+
+  border: 1px solid #e57373;
+
+  color: #e57373;
+  font-weight: 400;
+}
+
+.purchase-additional-costs {
+  display: flex;
+  flex-direction: column;
+
+  gap: var(--space-sm);
+}
+
+.purchase-summary {
+  display: grid;
+  gap: var(--space-sm);
+
+  padding: var(--space-md);
+
+  background: var(--color-surface-light);
+
+  border: 1px solid var(--color-border);
+  border-radius: var(--radius-md);
+}
+
+.purchase-summary > div {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+
+  gap: var(--space-md);
+}
+
+#purchase-grand-total {
+  font-weight: 700;
+}
+
+#purchase-note {
+  width: 100%;
+}
+
+/*==================================================
+  SÉLECTEUR COMMUN D'UNITÉS
+==================================================*/
+
+.unit-selector {
+  display: flex;
+  flex-direction: column;
+
+  gap: var(--space-md);
+
+  min-width: 0;
+}
+
+.unit-selector-title,
+.unit-selector-summary-title {
+  margin: 0;
+
+  font-size: 1rem;
+}
+
+.unit-selector-search {
+  width: 100%;
+}
+
+/*--------------------------------------------------
+  A. LISTE DES UNITÉS DISPONIBLES
+--------------------------------------------------*/
+
+.unit-selector-list {
+  display: flex;
+  flex-direction: column;
+
+  max-height: 320px;
+
+  overflow-y: auto;
+
+  border: 1px solid var(--color-border);
+  border-radius: var(--radius-md);
+
+  background: var(--color-surface-light);
+}
+
+.unit-selector-row {
+  display: flex;
+  align-items: center;
+
+  gap: var(--space-md);
+
+  padding: 12px;
+
+  cursor: pointer;
+}
+
+.unit-selector-row + .unit-selector-row {
+  border-top: 1px solid var(--color-border);
+}
+
+.unit-selector-row:hover {
+  background: rgba(128, 128, 128, 0.06);
+}
+
+.unit-selector-row input[type="checkbox"] {
+  flex-shrink: 0;
+
+  width: 18px;
+  height: 18px;
+
+  cursor: pointer;
+}
+
+.unit-selector-unit-info {
+  display: flex;
+  flex-direction: column;
+
+  gap: 4px;
+
+  min-width: 0;
+
+  overflow-wrap: anywhere;
+}
+
+.unit-selector-unit-details {
+  color: var(--color-muted);
+  font-size: 0.8rem;
+}
+
+/*--------------------------------------------------
+  B. RÉCAPITULATIF DE LA SÉLECTION
+--------------------------------------------------*/
+
+.unit-selector-summary {
+  display: flex;
+  flex-direction: column;
+
+  gap: var(--space-sm);
+
+  padding: var(--space-md);
+
+  background: var(--color-surface-light);
+
+  border: 1px solid var(--color-border);
+  border-radius: var(--radius-md);
+}
+
+.unit-selector-counters {
+  margin: 0;
+
+  font-size: 0.85rem;
+  font-weight: 600;
+}
+
+.unit-selector-selected-list {
+  display: flex;
+  flex-direction: column;
+
+  max-height: 240px;
+
+  overflow-y: auto;
+}
+
+.unit-selector-selection-row {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+
+  gap: var(--space-sm);
+
+  padding: 8px 0;
+
+  font-size: 0.85rem;
+
+  overflow-wrap: anywhere;
+}
+
+.unit-selector-selection-row + .unit-selector-selection-row {
+  border-top: 1px solid var(--color-border);
+}
+
+.unit-selector-remove-btn {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+
+  flex-shrink: 0;
+
+  width: 28px;
+  height: 28px;
+
+  padding: 0;
+
+  background: transparent;
+
+  border: 1px solid transparent;
+
+  color: #e57373;
+}
+
+.unit-selector-remove-btn:not(:disabled):hover {
+  border-color: #e57373;
+
+  background: rgba(229, 115, 115, 0.1);
+}
+
+.unit-selector-empty {
+  padding: var(--space-sm);
+
+  color: var(--color-muted);
+  font-size: 0.85rem;
+}
+
+/*==================================================
+  DRAWER DE MODIFICATION D'UNE SÉLECTION
+==================================================*/
+
+.drawer.unit-selection-drawer {
+  width: min(600px, 100%);
+}
+
+.unit-selection-drawer-content {
+  display: flex;
+  flex-direction: column;
+
+  gap: var(--space-lg);
+}
+
+.unit-selection-drawer-content h2 {
+  margin-right: 40px;
+}
+
+.unit-selection-drawer-actions {
+  display: flex;
+  justify-content: flex-end;
+  flex-wrap: wrap;
+
+  gap: var(--space-sm);
+
+  padding-top: var(--space-md);
+
+  border-top: 1px solid var(--color-border);
+}
+
+.unit-selection-cancel-btn {
+  background: transparent;
+
+  border: 1px solid var(--color-border);
+
+  font-weight: 400;
+}
+
+/*==================================================
+  FORMULAIRE DE SORTIE
+==================================================*/
+
+#exit-form fieldset {
+  min-width: 0;
+
+  margin: 0;
+  padding: var(--space-md);
+
+  border: 1px solid var(--color-border);
+  border-radius: var(--radius-md);
+}
+
+#exit-form legend {
+  color: var(--color-muted);
+  font-size: 0.85rem;
+}
+
+#exit-form label:has(input[type="radio"]),
+#exit-form label:has(input[type="checkbox"]) {
+  display: flex;
+  align-items: center;
+
+  gap: var(--space-sm);
+}
+
+#exit-financial-fields {
+  display: flex;
+  flex-direction: column;
+
+  gap: var(--space-md);
+}
+
+#exit-price-field,
+#exit-costs-field {
+  display: flex;
+  flex-direction: column;
+
+  gap: var(--space-sm);
+}
+
+#exit-financial-summary {
+  padding: var(--space-md);
+
+  background: var(--color-surface-light);
+
+  border: 1px solid var(--color-border);
+  border-radius: var(--radius-md);
+}
+
+#exit-total {
+  font-weight: 700;
+}
+
+#exit-note {
+  width: 100%;
+}
+
+/*==================================================
+  MESSAGES D'ERREUR
+==================================================*/
+
+.purchase-error,
+.exit-error,
+.unit-selection-error {
+  color: #e57373;
+  font-size: 0.85rem;
+
+  overflow-wrap: anywhere;
+}
+
+/*==================================================
+  ADAPTATION MOBILE
+==================================================*/
+
+@media (max-width: 600px) {
+  .drawer {
+    padding: var(--space-md);
+  }
+
+  .unit-selector-list {
+    max-height: 260px;
+  }
+
+  .unit-selector-selected-list {
+    max-height: 200px;
+  }
+
+  .unit-selection-drawer-actions > button {
+    flex: 1 1 150px;
+  }
 }

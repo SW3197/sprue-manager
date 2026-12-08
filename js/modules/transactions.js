@@ -811,12 +811,26 @@ function preparePurchaseUnitChanges(
 
     // Une suppression explicite ne doit pas
     // provoquer une recréation involontaire.
+    //
+    // Pour un coffret, des ajouts et des retraits
+    // peuvent être combinés, à condition que toutes
+    // les unités non désignées pour suppression
+    // soient conservées.
 
-    if (explicitlyRemoved.length > 0 && missingDescriptors.length > 0) {
-      throw new Error(
-        "La composition de l'article ne correspond " +
-          "pas aux unités sélectionnées pour suppression.",
+    if (explicitlyRemoved.length > 0) {
+      const hasUnexpectedRemoval = availableUnits.some(
+        (unit) => !matchedIds.has(unit.id),
       );
+
+      const hasUnexpectedCreation =
+        updatedItem.type !== "box" && missingDescriptors.length > 0;
+
+      if (hasUnexpectedRemoval || hasUnexpectedCreation) {
+        throw new Error(
+          "La composition de l'article ne correspond " +
+            "pas aux unités sélectionnées pour suppression.",
+        );
+      }
     }
 
     // Préparer uniquement les nouvelles unités

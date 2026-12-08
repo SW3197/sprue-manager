@@ -468,7 +468,7 @@ export function openPurchaseDrawer(wishes = [], options = {}) {
 
     quantity.min = "1";
     quantity.step = "1";
-    quantity.value = "1";
+    quantity.value = wish.quantity ?? 1;
     quantity.required = true;
 
     // Un achat issu de la Wishlist ne doit pas
