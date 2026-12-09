@@ -292,7 +292,14 @@ loginForm.addEventListener("submit", async (event) => {
     return;
   }
 
-  await loadStateFromCloud();
+  // Récupérer les données du compte utilisateur.
+  const cloudStatus = await loadStateFromCloud();
+
+  // Si aucune sauvegarde distante n'existe,
+  // transférer les données locales vers Supabase.
+  if (cloudStatus === "empty") {
+    await saveStateToCloud();
+  }
 
   renderHomeView();
   refreshCollection();

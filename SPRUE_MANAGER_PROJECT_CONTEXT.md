@@ -1,241 +1,213 @@
-# Sprue Manager — Dossier de contexte pour Codex
+# Sprue Manager — Documentation technique et contexte du projet
 
-**État des connaissances : 26 octobre 2026.**  
-**Nature du document :** synthèse des décisions de conception et des échanges ChatGPT. Ce document **n'est pas un audit du code actuel** : en cas de divergence sur les noms de fonctions, fichiers ou comportements, examiner le dépôt et demander confirmation avant de modifier.
+**Dernière actualisation : 9 décembre 2026**  
+**Version en développement : V2**  
+**État : chantiers Wishlist et Transactions validés. Prochain chantier : Collection.**
 
-## 1. Objet du projet
+Ce document constitue une référence des décisions de conception et de l'architecture du projet. En cas de divergence avec l'implémentation, le dépôt GitHub constitue la source de vérité.
 
-Sprue Manager est une application web personnelle de gestion du hobby des figurines : collection, dépenses, sessions de peinture et, à terme, wishlist, coffrets, objectifs et statistiques. L'utilisateur développe lui-même l'application pour apprendre et comprendre ses choix techniques. Il n'est pas développeur professionnel.
+## 1. Présentation du projet
 
-- Dépôt : https://github.com/SW3197/sprue-manager
-- Version publiée : https://sw3197.github.io/sprue-manager/
-- Branche `main` : **V1 stable**, publiée via GitHub Pages.
-- Tag `v1.0.0` créé le 15 octobre 2026.
-- Branche `develop` : **développement de la V2**.
-- Le dépôt GitHub constitue la source de vérité pour l'implémentation, pas cette synthèse.
+Sprue Manager est une application web personnelle de gestion du hobby des figurines et des jeux de figurines.
 
-## 2. Stack et contraintes techniques
+Elle vise à centraliser :
 
-- HTML, CSS et JavaScript **natif**, avec modules ES.
-- Pas de React, framework frontend, Node/npm ou système de build prévu.
-- Développement dans VS Code, tests locaux avec Live Server.
-- Git/GitHub pour le versionnement ; GitHub Pages pour la publication.
+- La collection et son historique.
+- Les souhaits d'acquisition.
+- Les achats, ventes, dons et pertes.
+- Les activités hobby et leur durée.
+- Le suivi budgétaire.
+- Les objectifs et événements.
+- Les indicateurs de progression.
+
+Le projet constitue également un support d'apprentissage du développement web. Son propriétaire développe l'application lui-même, avec l'accompagnement de ChatGPT.
+
+## 2. Environnement technique
+
+- HTML, CSS et JavaScript natif.
+- Modules JavaScript ES.
+- Aucun framework frontend ni système de build.
+- VS Code et Live Server pour le développement local.
+- Git et GitHub pour le versionnement.
+- GitHub Pages pour l'hébergement.
 - Supabase pour l'authentification et la persistance distante.
-- Application pensée pour plusieurs appareils, y compris mobile.
-- Privilégier des modifications localisées, compatibles avec l'architecture existante. **Ne pas proposer une refonte de stack par défaut.**
+- localStorage pour la persistance locale.
 
-## 3. Méthode de collaboration obligatoire
+Dépôt : https://github.com/SW3197/sprue-manager
 
-1. Avant de coder, reformuler le besoin et identifier les fichiers/fonctions concernés.
-2. Expliquer brièvement les choix techniques, leurs effets sur les données et leurs risques.
-3. Avancer **une étape à la fois** ; demander la validation de l'utilisateur avant de poursuivre.
-4. Éviter les refontes, abstractions ou dépendances inutiles.
-5. Ne pas faire de modifications importantes ou destructrices sans accord explicite.
-6. Fournir des explications compréhensibles : l'utilisateur veut apprendre, pas seulement obtenir du code.
-7. Tester les parcours concernés et signaler ce qui n'a pas pu être vérifié.
-8. Distinguer explicitement les décisions **validées**, les **pistes** et les **questions ouvertes**.
-9. Ne jamais modifier `main` ni la base de production V1 sans autorisation explicite.
-10. Pour toute intervention Codex : commencer par inspecter la branche active et l'état Git, puis proposer un plan limité avant toute édition.
+Application publiée : https://sw3197.github.io/sprue-manager/
 
-## 4. V1 — Fonctionnalités réalisées
+### Organisation Git
 
-### 4.1 État applicatif
+- `main` : V1 stable, publiée sur GitHub Pages.
+- `develop` : développement de la V2.
+- `v1.0.0` : tag de référence de la V1, créé le 15 octobre 2026.
 
-Modèle initial (à confirmer dans le code actuel) :
+La branche `main` reste gelée jusqu'à la finalisation de la V2.
 
-```js
+L'utilisateur travaille depuis plusieurs ordinateurs et synchronise régulièrement son travail.
+
+Début de session :
+
+```bash
+git status
+git fetch
+git pull
+```
+
+Fin de session :
+
+```bash
+git add .
+git commit -m "Description des modifications"
+git push
+```
+
+Vérifier systématiquement la branche active.
+
+## 3. Stratégie de développement
+
+La décision actuelle est de finaliser la V2 dans l'architecture existante, sans entreprendre de refonte globale.
+
+Une éventuelle V3 pourra permettre de repenser plus profondément l'architecture à partir de l'expérience acquise.
+
+Les fonctionnalités historiques de la V1 sont conservées jusqu'à leur chantier de remplacement. Leur incompatibilité temporaire avec certaines données V2 ne justifie pas leur suppression anticipée.
+
+Une phase spécifique de design et d'harmonisation graphique sera organisée après la finalisation fonctionnelle de la V2.
+
+Les choix techniques doivent privilégier :
+
+- La lisibilité.
+- La séparation des responsabilités.
+- La réutilisation des composants existants.
+- La cohérence du modèle métier.
+- La limitation des abstractions inutiles.
+- Des fichiers organisés et commentés.
+
+## 4. Méthode de collaboration
+
+La méthode de travail a évolué afin d'accélérer le développement tout en maintenant la compréhension du code.
+
+Chaque chantier suit les étapes suivantes :
+
+1. Inspection du dépôt et de l'architecture existante.
+2. Conception fonctionnelle complète du chantier.
+3. Identification des règles métier, dépendances et cas particuliers.
+4. Validation du périmètre fonctionnel par l'utilisateur.
+5. Conception technique et répartition des responsabilités entre fichiers.
+6. Validation de l'architecture proposée.
+7. Livraison du code, fichier par fichier, avec explications.
+8. Intégration dans VS Code par l'utilisateur.
+9. Recette automatisée du moteur métier lorsque possible.
+10. Recette manuelle ciblée sur l'interface et les services réels.
+11. Corrections, audit, documentation, commit et push.
+
+La progression étape par étape concerne désormais les grandes phases du chantier. Il n'est plus nécessaire de tester manuellement chaque petite fonction avant de poursuivre l'intégration.
+
+ChatGPT peut consulter le dépôt et exécuter des tests isolés, mais ne doit pas modifier directement les fichiers distants sans autorisation explicite.
+
+Les tests automatisés doivent utiliser le véritable code source, avec des données isolées, et distinguer les exécutions réelles des simulations.
+
+## 5. Modèle de données V2
+
+Le state applicatif repose actuellement sur la structure suivante :
+
+```javascript
 {
-  miniatures: [],
-  expenses: [],
-  paintingSessions: [],
-  filters: { game: "all", status: "all" }
+  units: [],
+  transactions: [],
+  wishlist: [],
+  hobbySessions: [],
+  goals: [],
+  events: [],
+  filters: {
+    game: "all",
+    status: "all"
+  }
 }
 ```
 
-Les données étaient initialement enregistrées en `localStorage`, puis synchronisées avec Supabase. Le modèle V1 reste volontairement simple.
+Les tableaux constituent les données métier. Les filtres relèvent de l'affichage.
 
-### 4.2 Collection
+Les identifiants permettent d'établir des relations entre les objets sans dupliquer inutilement les informations.
 
-- Ajout, consultation et suppression de figurines (CRUD selon les fonctionnalités effectivement exposées).
-- Statuts : `boxed`, `assembled`, `primed`, `painted`.
-- Filtres par jeu et par statut.
-- Formulaire d'ajout dans un drawer.
-- Sélecteurs et affichage mis à jour avec l'état.
-- Vue Collection distincte de l'accueil.
+### 5.1 Unités de collection
 
-### 4.3 Budget
+Une unité représente un ensemble de figurines géré comme un objet hobby cohérent.
 
-- Saisie des dépenses de figurines et de matériel hobby.
-- Total cumulé affiché sur une carte de l'accueil.
-- Drawer élargi : formulaire, historique et suppression de dépenses.
-- Certaines idées de tri avaient été envisagées ; vérifier leur état dans le dépôt.
+Une unité peut donc contenir une seule figurine ou plusieurs figurines.
 
-### 4.4 Ratio de peinture
+Principales propriétés :
 
-- Carte de synthèse peintes / possédées.
-- Modal de détail.
-- Navigation vers la Collection avec filtre des figurines peintes.
+```javascript
+{
+  (id,
+    purchaseId,
+    purchaseItemId,
+    name,
+    nameSuffix,
+    game,
+    faction,
+    miniatureCount,
+    status,
+    ownershipStatus);
+}
+```
 
-### 4.5 Sessions de peinture
+Les propriétés `purchaseId` et `purchaseItemId` permettent de retrouver l'origine de l'acquisition.
 
-- Carte affichant le temps total cumulé.
-- Drawer élargi contenant le total, le formulaire de session (date, durée, note), la liste chronologique et la suppression.
-- Défilement du drawer géré.
-- Des statistiques plus détaillées sont envisagées pour la V2.
+Les statuts hobby et de possession sont indépendants.
 
-### 4.6 Interface
+Statuts hobby :
 
-- Accueil / Collection, cartes interactives, drawers et modals.
-- Overlay, fermeture par clic extérieur lorsque prévue, touche Échap.
-- Mise en forme responsive et tests sur viewport mobile.
-- CSS réorganisé en fichiers thématiques (notamment `auth.css`, `drawers.css`, `modals.css`, et feuilles de base/composants/layout) ; vérifier l'arborescence exacte.
-- Nettoyage des logs de développement, conservation de `console.error`.
-- README ajouté avant la publication V1.
+- `boxed`
+- `assembled`
+- `primed`
+- `painted`
 
-## 5. Supabase, authentification et synchronisation V1
+Statuts de possession :
 
-### 5.1 Stockage
+- `owned`
+- `sold`
+- `donated`
+- `lost`
 
-Table `app_state` :
+Une unité sortie de la collection reste enregistrée afin de conserver son historique.
 
-- `user_id` : UUID, clé primaire et clé étrangère vers l'utilisateur authentifié.
-- `data` : `jsonb` contenant l'état applicatif.
-- `updated_at` : `timestamptz`.
-- RLS : l'utilisateur authentifié ne peut sélectionner, insérer et mettre à jour que son propre état.
-- Permissions `SELECT`, `INSERT`, `UPDATE` accordées au rôle `authenticated` selon la configuration réalisée.
+Les suffixes automatiques distinguent les unités identiques. Leur personnalisation constitue un point à traiter dans le chantier Collection.
 
-Fonctions connues : `saveStateToCloud`, `loadStateFromCloud`, `clearLocalState` (vérifier signatures et emplacements).
+### 5.2 Transactions
 
-Stratégie de première connexion : si le cloud ne contient pas encore d'état, envoyer les données locales. La synchronisation entre appareils a été testée avec succès. À la déconnexion, les données locales utilisateur sont nettoyées.
+Types disponibles :
 
-### 5.2 Authentification
+- `purchase`
+- `sale`
+- `donation`
+- `loss`
 
-Parcours V1 réalisés :
+Propriétés communes :
 
-- Mode visiteur avec avertissement.
-- Connexion et déconnexion.
-- Inscription email / mot de passe et confirmation par email.
-- Mot de passe oublié et email de réinitialisation.
-- Lien de réinitialisation menant à une modal de nouveau mot de passe non fermable pendant l'opération ; vérification de confirmation et gestion d'erreurs.
-- Événements Supabase `onAuthStateChange`, dont `INITIAL_SESSION`, `SIGNED_IN` et `SIGNED_OUT`.
-- SMTP Gmail configuré pour l'envoi des emails d'authentification.
+- Identifiant unique.
+- Type.
+- Date, éventuellement inconnue.
+- Date de création.
+- Note facultative.
+- Sous-total, frais annexes et total selon le type.
 
-**Déjà traité en V2 :** l'écran « confirmation email en attente » a été harmonisé avec les autres écrans d'authentification. **Ne pas le remettre dans les tâches en attente.**
+Les achats contiennent un tableau `items`.
 
-**À investiguer :** ouverture du lien de confirmation d'inscription sur un autre appareil que celui utilisé pour s'inscrire : session, redirection et onboarding.
+Les sorties contiennent un tableau `unitIds`.
 
-## 6. Organisation Git et déploiement
+Les relations sont établies par identifiants, et non par les noms affichés.
 
-- `main` reste la référence stable V1 ; GitHub Pages publie la version stable.
-- `develop` accueille les travaux V2.
-- L'utilisateur travaille depuis plusieurs ordinateurs et synchronise fréquemment.
-- Début de session habituel : `git status`, `git fetch`, `git pull` (en vérifiant la branche).
-- Fin de session : `git add .`, `git commit -m "..."`, `git push`.
-- Ne pas fusionner `develop` vers `main`, changer la configuration Pages, pousser ou créer de tag sans demande explicite.
+### 5.3 Articles d'achat
 
-## 7. V2 — Principes de conception
+Trois types :
 
-- Clarifier le **modèle métier** avant de modifier profondément le `state` ou la base de données.
-- Conserver la V1 stable et ses données.
-- L'utilisation d'un environnement / d'une base Supabase distincte pour V2 a été retenue comme principe de protection ; **vérifier si elle a effectivement été créée et configurée**.
-- Ne pas présumer que le modèle V2 a déjà été implémenté.
-- Séparer les objets conceptuels : produit souhaité, achat/dépense, coffret, figurine possédée, session hobby, objectif.
-- Le développement de la **vue Wishlist** a commencé ou est en préparation sur `develop` : inspecter le dépôt pour déterminer exactement l'avancement.
+- `unit` : unité de figurines.
+- `box` : coffret composé d'unités.
+- `material` : matériel hobby.
 
-## 8. V2 — Wishlist, coffrets, collection et budget
+Un article peut avoir une quantité supérieure à un.
 
-### 8.1 Décisions validées
-
-**Wishlist : produits que l'on souhaite acheter.**
-
-- Vue **distincte** de la Collection.
-- Accueille figurines et matériel hobby.
-- Filtres envisagés/validés au niveau fonctionnel : « Tous les souhaits », « Figurines souhaitées », « Matériel souhaité ».
-- Une carte par **produit / coffret** dans la Wishlist, et non une carte par figurine contenue dans le coffret.
-- Formulaire d'ajout commun distinguant **figurine seule** et **coffret**.
-- La composition d'un coffret est **facultative dans la Wishlist**.
-
-**Collection : figurines réellement possédées.**
-
-- Une carte par **figurine**, y compris lorsque plusieurs figurines proviennent d'un même coffret.
-- Les factions sont propres à chaque jeu ; permettre à l'utilisateur d'en créer librement.
-- Une fiche de détail de figurine est envisagée : date d'achat, historique hobby, photos.
-
-**Budget : achats et dépenses.**
-
-- Un coffret acheté doit produire **une seule dépense**, correspondant au produit acheté, même s'il contient plusieurs figurines.
-- Le Budget représente l'achat du coffret ; la Collection représente ses figurines individuelles.
-
-**Transfert Wishlist → Collection :**
-
-- Parcours rapide de validation de l'achat.
-- Demander si le prix effectivement payé correspond au prix prévu, avec possibilité de correction.
-- Demander si la date d'achat est aujourd'hui ou une autre date.
-- Pour un coffret, **composition obligatoire au moment de l'intégration à la Collection** (afin de générer les figurines individuelles).
-- Créer les entrées correspondantes sans dupliquer la dépense.
-
-### 8.2 Points à arbitrer avant implémentation profonde
-
-- Structure précise des identifiants et relations entre produit/coffret, dépense et figurines.
-- Gestion de la suppression d'une figurine issue d'un coffret : ne pas présumer que cela supprime ou modifie la dépense historique.
-- Gestion des quantités, doublons et éventuelles figurines identiques dans un coffret.
-- Répartition éventuelle d'un coût de coffret entre figurines : **non décidée**.
-- Comportement exact pour l'achat de matériel hobby depuis la Wishlist.
-- Modèle de données définitif et migration V1 → V2.
-
-## 9. V2 — Sessions hobby
-
-Évolution de la notion V1 « session de peinture » vers des **sessions hobby** :
-
-- Catégories envisagées : assemblage, sous-couche, peinture.
-- Association possible d'une session à une ou plusieurs figurines (cardinalité exacte à décider).
-- Suivi du temps cumulé par activité, avec récapitulatif hebdomadaire.
-- Possibilité d'objectifs de temps par activité.
-- Lorsqu'une session correspond à une progression, proposer une mise à jour du statut de la figurine, sans présumer qu'une session implique automatiquement un changement de statut.
-- Besoin d'affiner la conception : ne pas implémenter mécaniquement tous ces points sans valider les parcours utilisateurs.
-
-## 10. V2 — Objectifs et tableau de bord
-
-Types d'objectifs discutés :
-
-- Assembler ou peindre un nombre défini de figurines.
-- Peindre pendant X jours consécutifs.
-- Respecter un plafond de dépenses sur une période.
-- Atteindre un volume de temps hobby ou un rythme hebdomadaire.
-- Présenter visuellement la progression et rendre les cartes de dashboard interactives.
-
-**Événements :** possibilité d'enregistrer un événement futur (date et détails éventuels) et de proposer de lui associer un objectif hobby, par exemple finir certaines figurines avant cet événement. Afficher progression et temps restant selon la conception retenue.
-
-Le catalogue final des objectifs, leur calcul et leurs relations au `state` ne sont pas encore définitivement arbitrés.
-
-## 11. Autres idées et backlog
-
-- Mode visiteur potentiellement limité avant création d'un compte : règles exactes à définir.
-- Statistiques hobby / peinture plus riches.
-- Photos et historique des figurines.
-- Gestion de factions par jeu, avec créations personnalisées.
-- Multi-utilisateurs / fonctionnalités partagées : **plus tard**, pas une priorité immédiate.
-- Confirmation d'inscription sur un autre appareil : scénario à tester et corriger si nécessaire.
-- Écran d'attente de confirmation email : **terminé**, ne pas replanifier.
-
-## 12. Ce que Codex doit vérifier dans le dépôt
-
-Avant toute proposition de code :
-
-1. Branche active, état Git, derniers commits pertinents.
-2. Arborescence des fichiers et points d'entrée JS.
-3. Structure réelle du `state`, stockage local et cloud, mécanismes de rendu.
-4. Composants de formulaire, modals, drawers et navigation existants.
-5. État réel de la Wishlist sur `develop` : ce qui fonctionne déjà, ce qui manque.
-6. Configuration Supabase V2 et séparation effective avec la production.
-7. Éventuels tests ou procédures manuelles existantes.
-
-Ne pas déduire l'état du code à partir des seules conversations.
-
-## 13. Consigne de démarrage recommandée pour Codex
-
-> Lis `SPRUE_MANAGER_PROJECT_CONTEXT.md` et examine le dépôt sur la branche `develop`. Pour l'instant, ne modifie aucun fichier. Présente-moi : (1) l'architecture constatée, (2) les fonctionnalités Wishlist déjà présentes, (3) les écarts entre le code et les décisions du document, (4) la plus petite prochaine étape de développement. Explique tes constats simplement et attends mon accord avant de coder. Ne touche pas à `main` ni à la production Supabase.
-
----
-
-**Limite de cette synthèse :** elle reconstitue les décisions importantes accessibles dans les échanges et le contexte du projet. Elle n'atteste ni de l'état actuel du dépôt ni de la présence de tous les fichiers, et ne remplace pas la lecture du code. Les idées discutées sans arbitrage final sont explicitement signalées.
+Un coffret acheté doit avoir une composition renseignée
