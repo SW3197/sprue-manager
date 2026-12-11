@@ -176,6 +176,70 @@ export function getExitTransactionsByUnitIds(unitIds, state) {
 }
 
 /*==================================================
+  4 BIS. RECHERCHE DES PHOTOGRAPHIES ASSOCIÉES
+==================================================*/
+
+/**
+ * Retrouve les photographies associées à au moins
+ * une des unités recherchées.
+ *
+ * @param {string[]} unitIds - Identifiants des unités
+ * @param {Object} state - État à analyser
+ * @returns {Object[]} Copies des photographies
+ *
+ * Chaque photographie n'apparaît qu'une seule fois,
+ * même si plusieurs de ses unités sont concernées.
+ */
+
+export function getPhotosByUnitIds(unitIds, state) {
+  validateState(state);
+
+  const searchedIds = new Set(normalizeIds(unitIds));
+
+  const photos = (state.photos ?? []).filter(
+    (photo) =>
+      Array.isArray(photo.unitIds) &&
+      photo.unitIds.some((unitId) => searchedIds.has(unitId)),
+  );
+
+  return structuredClone(photos);
+}
+
+/**
+ * Analyse les conséquences de la suppression
+ * d'unités sur une photographie.
+ *
+ * La photographie est toujours conservée.
+ * Seuls les rattachements concernés sont retirés.
+ */
+
+function analyzePhotoDependency(photo, removedIds) {
+  const removedUnitIds = photo.unitIds.filter((unitId) =>
+    removedIds.has(unitId),
+  );
+
+  const remainingUnitIds = photo.unitIds.filter(
+    (unitId) => !removedIds.has(unitId),
+  );
+
+  return {
+    photoId: photo.id,
+
+    title: photo.title ?? "",
+
+    action: "unlink",
+
+    removedUnitIds,
+    remainingUnitIds,
+
+    becomesUnlinked:
+      remainingUnitIds.length === 0 &&
+      (photo.hobbySessionIds ?? []).length === 0 &&
+      (photo.eventIds ?? []).length === 0,
+  };
+}
+
+/*==================================================
   5. ANALYSE D'UNE TRANSACTION DE SORTIE
 ==================================================*/
 
@@ -342,6 +406,16 @@ export function analyzeUnitRemoval(unitIds, state) {
   const hobbyAnalysisComplete = false;
 
   /*----------------------------------------------
+  C BIS. ANALYSE DES PHOTOGRAPHIES
+----------------------------------------------*/
+
+  const photos = getPhotosByUnitIds([...existingIds], state);
+
+  const photoDependencies = photos.map((photo) =>
+    analyzePhotoDependency(photo, existingIds),
+  );
+
+  /*----------------------------------------------
     D. IDENTIFICATION DES ARBITRAGES
   ----------------------------------------------*/
 
@@ -362,6 +436,17 @@ export function analyzeUnitRemoval(unitIds, state) {
 
   const exitTransactionsToDelete = exitDependencies.filter(
     (dependency) => dependency.action === "delete",
+  ).length;
+
+  const photosToUpdate = photoDependencies.length;
+
+  const photoLinksToRemove = photoDependencies.reduce(
+    (total, dependency) => total + dependency.removedUnitIds.length,
+    0,
+  );
+
+  const photosBecomingUnlinked = photoDependencies.filter(
+    (dependency) => dependency.becomesUnlinked,
   ).length;
 
   const exitTransactionsToUpdate = exitDependencies.filter(
@@ -389,6 +474,8 @@ export function analyzeUnitRemoval(unitIds, state) {
     hobbyDependencies,
     hobbyAnalysisComplete,
 
+    photoDependencies,
+
     requiresArbitration,
 
     summary: {
@@ -397,6 +484,10 @@ export function analyzeUnitRemoval(unitIds, state) {
 
       exitTransactionsToDelete,
       exitTransactionsToUpdate,
+
+      photosToUpdate,
+      photoLinksToRemove,
+      photosBecomingUnlinked,
     },
   };
 }

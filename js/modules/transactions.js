@@ -36,6 +36,8 @@ import { parseDate, formatDate, compareDates } from "../utils/dates.js";
 
 import { createUnitsFromPurchase } from "./units.js";
 
+import { removeEntityPhotoLinks } from "./photos.js";
+
 import {
   analyzeUnitRemoval,
   getExitTransactionsByUnitIds,
@@ -178,12 +180,12 @@ function validateChronology(purchaseDate, exitDate, unitName) {
  *
  * Les autres domaines du state ne sont pas modifiés.
  */
-
 function createTransactionSnapshot(state) {
   return structuredClone({
     units: state.units,
     transactions: state.transactions,
     wishlist: state.wishlist,
+    photos: state.photos ?? [],
   });
 }
 
@@ -1121,6 +1123,28 @@ function buildDependencyConsequences(analysis) {
     }
   });
 
+  /*----------------------------------------------
+  CONSÉQUENCES PHOTOGRAPHIQUES
+----------------------------------------------*/
+
+  if (analysis.summary.photosToUpdate > 0) {
+    consequences.push(
+      `${analysis.summary.photoLinksToRemove} ` +
+        `rattachement(s) seront retirés de ` +
+        `${analysis.summary.photosToUpdate} ` +
+        `photographie(s). ` +
+        "Toutes les photographies seront conservées.",
+    );
+
+    if (analysis.summary.photosBecomingUnlinked > 0) {
+      consequences.push(
+        `${analysis.summary.photosBecomingUnlinked} ` +
+          `photographie(s) ne seront plus associées ` +
+          "à aucune unité, session hobby ou événement.",
+      );
+    }
+  }
+
   return consequences;
 }
 
@@ -1645,6 +1669,14 @@ function applyPurchaseChange(plan, answers, workingState) {
 
   applyExitDependencies(plan.dependencyAnalysis, answers, workingState);
 
+  // Retirer les rattachements photographiques
+  // des unités définitivement supprimées.
+  //
+  // Les photographies et leurs fichiers physiques
+  // sont intégralement conservés.
+
+  removeEntityPhotoLinks("unit", plan.unitChanges.removedUnitIds, workingState);
+
   /*----------------------------------------------
     B. SUPPRESSION DES UNITÉS
   ----------------------------------------------*/
@@ -1839,6 +1871,8 @@ export function applyTransactionChange(plan, decision, state) {
   state.transactions = workingState.transactions;
 
   state.wishlist = workingState.wishlist;
+
+  state.photos = workingState.photos;
 
   return true;
 }
